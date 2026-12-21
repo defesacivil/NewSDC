@@ -67,9 +67,11 @@ class InmetApiClient
      * recoleta. As falhas voltam nomeadas para virar meta da ingestao.
      *
      * @param list<string> $codigos
+     * @param string $inicio dia (Y-m-d, em UTC), inclusive
+     * @param string $fim    dia (Y-m-d, em UTC), inclusive
      * @return array{leituras: array<int, array<string, mixed>>, falhas: array<string, string>}
      */
-    public function leiturasEmLote(array $codigos, string $dia): array
+    public function leiturasEmLote(array $codigos, string $inicio, string $fim): array
     {
         $leituras = [];
         $falhas = [];
@@ -80,7 +82,7 @@ class InmetApiClient
                 fn (string $codigo) => $pool->as($codigo)
                     ->withHeaders(['User-Agent' => self::USER_AGENT])
                     ->timeout(60)
-                    ->get($this->urlLeituras($codigo, $dia)),
+                    ->get($this->urlLeituras($codigo, $inicio, $fim)),
                 $fatia
             ));
 
@@ -91,7 +93,7 @@ class InmetApiClient
                 // requisicao nem completa (DNS, TLS, timeout).
                 if ($resposta === null || $resposta instanceof Throwable) {
                     $falhas[$codigo] = $resposta instanceof Throwable
-                        ? $resposta->getMessage()
+                        ? $this->semToken($resposta->getMessage())
                         : 'sem resposta';
                     continue;
                 }
@@ -117,13 +119,27 @@ class InmetApiClient
         return ['leituras' => $leituras, 'falhas' => $falhas];
     }
 
-    private function urlLeituras(string $codigo, string $dia): string
+    private function urlLeituras(string $codigo, string $inicio, string $fim): string
     {
         $base = rtrim((string) config('medalhao.inmet.leituras_url'), '/');
         $token = (string) config('medalhao.inmet.token');
 
         // Ordem obrigatoria: codigo da estacao antes do token.
-        return "{$base}/{$dia}/{$dia}/{$codigo}/{$token}";
+        return "{$base}/{$inicio}/{$fim}/{$codigo}/{$token}";
+    }
+
+    /**
+     * O token vai no caminho da URL, e a mensagem de queda de conexao traz a URL
+     * inteira. As falhas vao para o meta do Bronze (e dele para o Parquet), para
+     * o log e para a failed_jobs: credencial nao pode ir junto.
+     */
+    private function semToken(string $mensagem): string
+    {
+        $token = (string) config('medalhao.inmet.token');
+
+        return $token === ''
+            ? $mensagem
+            : str_replace([$token, rawurlencode($token)], '***', $mensagem);
     }
 
     private function requisicao(): \Illuminate\Http\Client\PendingRequest

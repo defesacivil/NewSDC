@@ -65,13 +65,19 @@ const props = defineProps({
    */
   fundo: { type: String, default: 'osm' },
   /**
-   * Rotulos em pilula: [{ id, latitude, longitude, texto, prioridade, fundo, cor }].
+   * Rotulos em pilula: [{ id, latitude, longitude, texto, prioridade, fundo, cor, dica?, popup? }].
    *
-   * Nao interativos: o clique atravessa para o poligono embaixo. Quando dois
-   * colidem na tela, fica o de MAIOR prioridade e o outro some ate o zoom
-   * abrir espaco. `fundo` e `cor` sao cores literais (#rgb/#rrggbb).
+   * Sem `dica` (texto ao passar o mouse) nem `popup` ({ titulo, linhas }), o
+   * clique atravessa para o poligono embaixo. Quando dois colidem na tela, fica
+   * o de MAIOR prioridade e o outro some ate o zoom abrir espaco (ver
+   * sobreporRotulos). `fundo` e `cor` sao cores literais (#rgb/#rrggbb).
    */
   rotulos: { type: Array, default: () => [] },
+  /**
+   * Rotulos sobrepostos, como no painel CINDEC: nenhum some na colisao e o
+   * de MAIOR prioridade fica por cima. Sem isto, vale a regra de colisao.
+   */
+  sobreporRotulos: { type: Boolean, default: false },
 });
 
 // Id proprio por instancia: as duas paginas usavam id fixo, o que quebraria se
@@ -350,6 +356,10 @@ function corSegura(cor, padrao) {
   return /^#[0-9a-f]{3,8}$/i.test(String(cor ?? '')) ? cor : padrao;
 }
 
+// Caixa fixa de 46 x 18, ancorada no centro: a do DivIcon do painel CINDEC
+// (dados_api.py, adicionar_pontos_chuva). O oval ocupa a largura toda, com o
+// numero a esquerda, e por isso os vizinhos formam a faixa continua do painel.
+const LARGURA_ROTULO = 46;
 const ALTURA_ROTULO = 18;
 // Folga entre caixas: encostadas, duas pilulas ja parecem uma so.
 const FOLGA_ROTULO = 2;
@@ -372,10 +382,13 @@ function desenharRotulos() {
     }
 
     const texto = String(rotulo.texto ?? '');
-    // Largura estimada pela fonte fixa (11px, digitos tabulares): medir o DOM
-    // de centenas de rotulos a cada zoom custaria um reflow por rotulo.
-    const largura = Math.ceil(texto.length * 6.6 + 18);
-    const html = `<span class="mapa-rotulo-pilula" style="background:${corSegura(rotulo.fundo, '#dbeafe')};color:${corSegura(rotulo.cor, '#0f172a')}">${escapar(texto)}</span>`;
+    const largura = LARGURA_ROTULO;
+    const html = `<div class="mapa-rotulo-pilula" style="background:${corSegura(rotulo.fundo, '#e3f2fd')};color:${corSegura(rotulo.cor, '#000000')}">${escapar(texto)}</div>`;
+    const prioridade = Number(rotulo.prioridade) || 0;
+    const conteudo = montarPopup(rotulo.popup);
+    // Com dica ou popup o oval vira clicavel (como o marcador do CINDEC); sem
+    // eles o clique atravessa para o poligono embaixo.
+    const interativo = Boolean(conteudo || rotulo.dica);
 
     const marcador = L.marker([lat, lon], {
       icon: L.divIcon({
@@ -384,15 +397,27 @@ function desenharRotulos() {
         iconSize: [largura, ALTURA_ROTULO],
         iconAnchor: [largura / 2, ALTURA_ROTULO / 2],
       }),
-      interactive: false,
+      interactive: interativo,
       keyboard: false,
+      // O Leaflet empilha marcador pela altura na tela (z-index = y). Somar a
+      // prioridade x 1000 poe o maior valor por cima dos vizinhos que encostam
+      // nele (a diferenca de y entre eles e de poucos pixels).
+      zIndexOffset: props.sobreporRotulos ? Math.round(prioridade * 1000) : 0,
     });
+
+    if (rotulo.dica) {
+      marcador.bindTooltip(escapar(rotulo.dica), { direction: 'top', offset: [0, -ALTURA_ROTULO / 2] });
+    }
+
+    if (conteudo) {
+      marcador.bindPopup(conteudo);
+    }
 
     rotulosDesenhados.push({
       marcador,
       latlng: L.latLng(lat, lon),
       largura,
-      prioridade: Number(rotulo.prioridade) || 0,
+      prioridade,
     });
   });
 
@@ -407,6 +432,16 @@ function desenharRotulos() {
  */
 function resolverColisoes() {
   if (!mapa || !camadaRotulos) {
+    return;
+  }
+
+  if (props.sobreporRotulos) {
+    rotulosDesenhados.forEach(({ marcador }) => {
+      if (!camadaRotulos.hasLayer(marcador)) {
+        camadaRotulos.addLayer(marcador);
+      }
+    });
+
     return;
   }
 
@@ -602,6 +637,7 @@ watch(() => props.pontos, desenharPontos, { deep: true });
 watch(() => props.poligonos, desenharPoligonos, { deep: true });
 watch(() => props.enquadrarIds, enquadrar);
 watch(() => props.rotulos, desenharRotulos, { deep: true });
+watch(() => props.sobreporRotulos, desenharRotulos);
 watch(() => props.fundo, trocarFundo);
 </script>
 
@@ -643,18 +679,17 @@ watch(() => props.fundo, trocarFundo);
   border: 0;
 }
 
+/* O oval do painel CINDEC (icon_html em adicionar_pontos_chuva): bloco da
+   largura da caixa, numero a esquerda, 9,5 px em negrito, raio 12 px. */
 .mapa-rotulo-pilula {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
   box-sizing: border-box;
-  border-radius: 999px;
-  border: 1px solid rgba(15, 23, 42, 0.3);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
-  font: 600 11px/1 'Inter', system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
+  width: 100%;
+  padding: 1px 5px;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  box-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+  font: 700 9.5px/1.3 'Helvetica Neue', Arial, Helvetica, sans-serif;
+  text-align: left;
   white-space: nowrap;
 }
 </style>

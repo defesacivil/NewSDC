@@ -4,10 +4,10 @@ import { contornoDaMalha } from '@/Composables/treinamento/camadasMapaIndicadore
 import {
   agregarPorMunicipio,
   estiloDaPilula,
-  faixaCindec,
   indexarMalha,
   leituraValida,
   municipioDaEstacao,
+  OVAL_MINIMO_MM,
   situacaoDoMunicipio,
   textoDoRotulo,
 } from '@/Composables/meteorologia/chuvaPorMunicipio';
@@ -16,27 +16,17 @@ import {
 export const PREFIXO_MUNICIPIO = 'mun-';
 
 /*
- * Tracos, do mais fino ao mais grosso: divisa municipal, contorno da REDEC e
- * contorno do estado -- a hierarquia do painel CINDEC (municipio fino, regional
- * grosso e escuro). Literal, e nao var(--...): vai para atributo SVG do
- * Leaflet, onde variavel CSS nao resolve.
+ * Tracos do painel CINDEC (dados_api.py, criar_camadas): preto, divisa
+ * municipal de 0,2 px e regional de 1,2 px (la a mesorregiao, aqui a REDEC).
+ * No fundo escuro o CINDEC troca para branco, e aqui tambem. Literal, e nao
+ * var(--...): vai para atributo SVG do Leaflet, onde variavel CSS nao resolve.
  */
 const TRACO = {
-  claro: { divisa: '#94a3b8', redec: '#111827', estado: '#0f172a' },
-  escuro: { divisa: '#4b5563', redec: '#e5e7eb', estado: '#f8fafc' },
+  claro: { cor: '#000000' },
+  escuro: { cor: '#ffffff' },
 };
-
-/*
- * Preenchimento. A chuva usa a escala azul do CINDEC, a mesma da pilula, com
- * opacidade para o fundo seguir legivel. "Sem chuva" (zero MEDIDO) e um veu
- * claro, distinto do "sem estacao" (so contorno); "sem leitura" e cinza.
- */
-const PREENCHIMENTO = {
-  claro: { semChuva: '#ffffff', semChuvaOpacidade: 0.55 },
-  escuro: { semChuva: '#cbd5e1', semChuvaOpacidade: 0.12 },
-};
-const OPACIDADE_CHUVA = 0.6;
-const OPACIDADE_SEM_LEITURA = 0.45;
+const PESO_DIVISA = 0.2;
+const PESO_REGIONAL = 1.2;
 
 /**
  * Mapa de chuva por municipio (issue #89).
@@ -48,13 +38,12 @@ const OPACIDADE_SEM_LEITURA = 0.45;
  * @param {import('vue').MaybeRefOrGetter<Array>} opcoes.estacoes
  * @param {import('vue').Ref<boolean>} opcoes.escuro
  * @param {import('vue').MaybeRefOrGetter<Record<string, {nome: string, redec: ?number}>>} opcoes.territorio
- * @param {(classe: string) => string} opcoes.corDaClasse
  * @param {(classe: string) => string} opcoes.rotuloDaClasse
  * @param {(valor: unknown) => string} opcoes.formatarMm
  * @param {(valor: unknown) => string} opcoes.formatarDataHora
  */
 export function useChuvaPorMunicipio({
-  estacoes, escuro, territorio, corDaClasse, rotuloDaClasse, formatarMm, formatarDataHora,
+  estacoes, escuro, territorio, rotuloDaClasse, formatarMm, formatarDataHora,
 }) {
   const { features, status: statusMalha } = useMalhaMunicipal();
 
@@ -104,25 +93,16 @@ export function useChuvaPorMunicipio({
     }[situacao] ?? 'Com chuva';
   }
 
-  function estiloDoMunicipio(situacao, municipio) {
-    const base = { color: tracos.value.divisa, weight: 0.6, opacity: 0.9, fill: true };
-    const veu = escuro.value ? PREENCHIMENTO.escuro : PREENCHIMENTO.claro;
+  /*
+   * Municipio sem pintura, como no CINDEC: quem mostra a chuva e o oval da
+   * estacao. Fill ligado com opacidade zero, e nao `fill: false`: sem
+   * preenchimento o clique so pegaria no traco de 0,2 px, e o municipio
+   * deixaria de abrir o resumo e de filtrar a tabela.
+   */
+  function estiloDoMunicipio() {
+    const { cor } = tracos.value;
 
-    // Fill ligado com opacidade zero, e nao `fill: false`: sem preenchimento o
-    // clique so pegaria no traco, e o municipio sem estacao nao abriria popup.
-    if (situacao === 'sem_estacao') {
-      return { ...base, fillColor: tracos.value.divisa, fillOpacity: 0 };
-    }
-
-    if (situacao === 'sem_leitura') {
-      return { ...base, fillColor: corDaClasse('desconhecido'), fillOpacity: OPACIDADE_SEM_LEITURA };
-    }
-
-    if (situacao === 'sem_chuva') {
-      return { ...base, fillColor: veu.semChuva, fillOpacity: veu.semChuvaOpacidade };
-    }
-
-    return { ...base, fillColor: faixaCindec(municipio.maior.precipitacao).fundo, fillOpacity: OPACIDADE_CHUVA };
+    return { color: cor, weight: PESO_DIVISA, opacity: 1, fill: true, fillColor: cor, fillOpacity: 0 };
   }
 
   function popupDoMunicipio(ibge, municipio, situacao) {
@@ -163,7 +143,7 @@ export function useChuvaPorMunicipio({
       municipios.push({
         id: `${PREFIXO_MUNICIPIO}${ibge}`,
         geojson: feature,
-        estilo: estiloDoMunicipio(situacao, municipio),
+        estilo: estiloDoMunicipio(),
         popup: popupDoMunicipio(ibge, municipio, situacao),
       });
     });
@@ -209,45 +189,76 @@ export function useChuvaPorMunicipio({
 
   // Nao interativos: o clique passa para o municipio de baixo.
   const contornos = computed(() => {
+    const estilo = { color: tracos.value.cor, weight: PESO_REGIONAL, opacity: 1, fill: false, interactive: false };
     const linhas = geometriasRedec.value.map(({ redec, contorno }) => ({
       id: `redec-${redec}`,
       geojson: contorno,
-      estilo: { color: tracos.value.redec, weight: 1.4, opacity: 0.9, fill: false, interactive: false },
+      estilo,
     }));
 
+    // O estado com o mesmo traco regional: no CINDEC a borda de MG e a borda
+    // das mesorregioes, sem linha propria mais grossa.
     if (geometriaEstado.value) {
       linhas.push({
         id: 'contorno-mg',
         geojson: geometriaEstado.value,
-        estilo: { color: tracos.value.estado, weight: 2, opacity: 1, fill: false, interactive: false },
+        estilo,
       });
     }
 
     return linhas;
   });
 
-  // Rotulo so onde choveu: escrever "0.0" em 800 municipios esconderia os que importam.
-  const rotulosMunicipios = computed(() => {
+  /*
+   * Um oval por ESTACAO, no ponto dela, como o "Chuva por estacao" do painel
+   * CINDEC (dados_api.py, adicionar_pontos_chuva): a partir de 1 mm e com
+   * leitura dentro da tolerancia. Antes era um por municipio (o maior) e o que
+   * encostava sumia, e onde a rede e densa (Sul, Zona da Mata) quase nada
+   * aparecia.
+   */
+  const rotulosEstacoes = computed(() => {
     const rotulos = [];
 
-    agregado.value.forEach((municipio, ibge) => {
-      const valor = Number(municipio.maior?.precipitacao);
-      const posicao = indice.value.get(ibge)?.rotulo;
+    (toValue(estacoes) ?? []).forEach((estacao) => {
+      const valor = Number(estacao.precipitacao);
 
-      if (!municipio.maior || !(valor > 0) || !posicao) {
+      // null antes do Number(): Number(null) e 0 e poria o oval no Golfo da Guine.
+      if (estacao.latitude === null || estacao.longitude === null || !(valor >= OVAL_MINIMO_MM)
+        || !leituraValida(estacao, agora.value)) {
+        return;
+      }
+
+      const latitude = Number(estacao.latitude);
+      const longitude = Number(estacao.longitude);
+
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
         return;
       }
 
       const { fundo, texto } = estiloDaPilula(valor);
+      const nome = estacao.nome_estacao || estacao.codigo_estacao;
 
       rotulos.push({
-        id: ibge,
-        latitude: posicao.lat,
-        longitude: posicao.lon,
+        id: estacao.id ?? `${estacao.rede}-${estacao.codigo_estacao}`,
+        latitude,
+        longitude,
         texto: textoDoRotulo(valor),
         prioridade: valor,
         fundo,
         cor: texto,
+        // Como no CINDEC: "estacao (municipio)" ao passar o mouse e a ficha ao clicar.
+        dica: estacao.municipio ? `${nome} (${estacao.municipio})` : nome,
+        popup: {
+          titulo: nome,
+          linhas: [
+            { rotulo: 'Município', valor: estacao.municipio || '—' },
+            { rotulo: 'Rede', valor: estacao.rede },
+            { rotulo: 'Código', valor: estacao.codigo_estacao },
+            { rotulo: 'Chuva 24h', valor: formatarMm(valor) },
+            { rotulo: 'Nível', valor: rotuloDaClasse(estacao.classe_precipitacao) },
+            { rotulo: 'Medido em', valor: formatarDataHora(estacao.medido_em) },
+          ],
+        },
       });
     });
 
@@ -278,7 +289,7 @@ export function useChuvaPorMunicipio({
     statusMalha,
     poligonosMunicipios,
     contornos,
-    rotulosMunicipios,
+    rotulosEstacoes,
     municipioDe,
     nomeDoMunicipio,
     frescorPorRede,

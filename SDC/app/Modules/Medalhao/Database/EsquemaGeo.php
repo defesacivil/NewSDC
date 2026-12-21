@@ -218,19 +218,40 @@ final class EsquemaGeo
                 SQL,
                 'indices' => ['CREATE UNIQUE INDEX uq_gold_sismos_estatisticas ON {self} (id)'],
             ],
+            /*
+             * `precipitacao` e o acumulado de 24 h que termina na ultima leitura
+             * da estacao: a soma das leituras horarias da silver nessa janela,
+             * como o painel de chuva do CINDEC (dados_api.py, soma da serie no
+             * intervalo) e como o acumulado_24h do CEMADEN. Antes era a chuva da
+             * ULTIMA HORA, e as faixas LHASA (de 24 h) classificavam uma hora
+             * so -- 90 mm em Sacramento apareciam como a ultima leitura horaria.
+             * A hora mais recente continua em `precipitacao_1h`.
+             */
             'inmet_mapa' => [
                 'schema' => $met->gold(),
                 'sql' => <<<SQL
-                    SELECT DISTINCT ON (l.codigo_estacao)
-                           l.id, l.codigo_estacao, e.nome AS nome_estacao, e.municipio, e.uf, e.altitude,
-                           l.medido_em, ST_Y(e.geom) AS latitude, ST_X(e.geom) AS longitude, e.geom,
-                           l.temperatura, l.umidade, l.precipitacao, l.velocidade_vento, l.pressao,
-                           {$classe('l.precipitacao')} AS classe_precipitacao
-                    FROM {$met->tabela('silver', 'leituras_inmet')} l
-                    JOIN {$met->tabela('silver', 'estacoes_inmet')} e ON e.codigo = l.codigo_estacao
+                    SELECT u.id, u.codigo_estacao, e.nome AS nome_estacao, e.municipio, e.uf, e.altitude,
+                           u.medido_em, ST_Y(e.geom) AS latitude, ST_X(e.geom) AS longitude, e.geom,
+                           u.temperatura, u.umidade, acc.precipitacao_24h AS precipitacao,
+                           u.velocidade_vento, u.pressao,
+                           {$classe('acc.precipitacao_24h')} AS classe_precipitacao,
+                           u.precipitacao AS precipitacao_1h, acc.horas_com_leitura
+                    FROM (
+                        SELECT DISTINCT ON (l.codigo_estacao) l.*
+                        FROM {$met->tabela('silver', 'leituras_inmet')} l
+                        WHERE l.medido_em >= now() - INTERVAL '{$horas} hours'
+                        ORDER BY l.codigo_estacao, l.medido_em DESC
+                    ) u
+                    JOIN {$met->tabela('silver', 'estacoes_inmet')} e ON e.codigo = u.codigo_estacao
+                    CROSS JOIN LATERAL (
+                        SELECT sum(x.precipitacao) AS precipitacao_24h,
+                               count(x.precipitacao) AS horas_com_leitura
+                        FROM {$met->tabela('silver', 'leituras_inmet')} x
+                        WHERE x.codigo_estacao = u.codigo_estacao
+                          AND x.medido_em > u.medido_em - INTERVAL '24 hours'
+                          AND x.medido_em <= u.medido_em
+                    ) acc
                     WHERE e.geom IS NOT NULL
-                      AND l.medido_em >= now() - INTERVAL '{$horas} hours'
-                    ORDER BY l.codigo_estacao, l.medido_em DESC
                 SQL,
                 'indices' => [
                     'CREATE UNIQUE INDEX uq_gold_inmet_mapa_id ON {self} (id)',

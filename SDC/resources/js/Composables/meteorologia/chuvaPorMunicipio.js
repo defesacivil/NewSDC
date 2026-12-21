@@ -388,22 +388,35 @@ export function situacaoDoMunicipio(municipio) {
  * municipios. Texto claro a partir do azul de 40 mm, onde o escuro perde
  * contraste.
  */
+/*
+ * Escala do painel de chuvas do CINDEC (dashboard_chuvas_app.py, _cor_acum):
+ * nove faixas, limite superior EXCLUSIVO (5,0 mm ja e "5 – 10") e texto preto
+ * ate 30 mm, branco dali para cima. Cores copiadas do original.
+ */
 export const FAIXAS_CINDEC = [
-  { ate: 5, rotulo: '0 – 5 mm', fundo: '#dbeafe', texto: '#0f172a' },
-  { ate: 10, rotulo: '5 – 10 mm', fundo: '#bfdbfe', texto: '#0f172a' },
-  { ate: 20, rotulo: '10 – 20 mm', fundo: '#60a5fa', texto: '#0f172a' },
-  { ate: 40, rotulo: '20 – 40 mm', fundo: '#3b82f6', texto: '#0f172a' },
-  { ate: 80, rotulo: '40 – 80 mm', fundo: '#2563eb', texto: '#ffffff' },
-  { ate: 120, rotulo: '80 – 120 mm', fundo: '#1d4ed8', texto: '#ffffff' },
-  { ate: 180, rotulo: '120 – 180 mm', fundo: '#1e3a8a', texto: '#ffffff' },
-  { ate: Infinity, rotulo: '> 180 mm', fundo: '#0a0a0a', texto: '#ffffff' },
+  { abaixoDe: 5, rotulo: '0 – 5 mm', fundo: '#e3f2fd', texto: '#000000' },
+  { abaixoDe: 10, rotulo: '5 – 10 mm', fundo: '#bbdefb', texto: '#000000' },
+  { abaixoDe: 20, rotulo: '10 – 20 mm', fundo: '#64b5f6', texto: '#000000' },
+  { abaixoDe: 30, rotulo: '20 – 30 mm', fundo: '#2196f3', texto: '#000000' },
+  { abaixoDe: 50, rotulo: '30 – 50 mm', fundo: '#1565c0', texto: '#ffffff' },
+  { abaixoDe: 80, rotulo: '50 – 80 mm', fundo: '#0d47a1', texto: '#ffffff' },
+  { abaixoDe: 120, rotulo: '80 – 120 mm', fundo: '#082d66', texto: '#ffffff' },
+  { abaixoDe: 180, rotulo: '120 – 180 mm', fundo: '#041833', texto: '#ffffff' },
+  { abaixoDe: Infinity, rotulo: '≥ 180 mm', fundo: '#000000', texto: '#ffffff' },
 ];
+
+/*
+ * Menor valor que ganha oval: o padrao do filtro "Acumulado minimo" do painel
+ * CINDEC (dados_api.py, slider de 1 a 300 mm). Abaixo disso, 0,2 e 0,4 mm
+ * (uma basculada do pluviometro) enchiam o mapa sem informar nada.
+ */
+export const OVAL_MINIMO_MM = 1;
 
 /** Faixa CINDEC de um valor positivo em mm. */
 export function faixaCindec(valor) {
   const numero = Number(valor);
 
-  return FAIXAS_CINDEC.find((faixa) => numero <= faixa.ate) ?? FAIXAS_CINDEC[FAIXAS_CINDEC.length - 1];
+  return FAIXAS_CINDEC.find((faixa) => numero < faixa.abaixoDe) ?? FAIXAS_CINDEC[FAIXAS_CINDEC.length - 1];
 }
 
 export function estiloDaPilula(valor) {
