@@ -153,8 +153,8 @@ PHP, Composer, PostgreSQL e Redis já vêm nos containers.
 ## 🚀 Instalação
 
 ```bash
-git clone https://github.com/MatheusEstrela-dev/NewSDC.git
-cd NewSDC/SDC
+git clone https://github.com/defesacivil/newSDC.git
+cd newSDC/SDC
 just setup
 ```
 
@@ -275,7 +275,7 @@ Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para ma
 
 ## 📞 Suporte
 
-Para suporte, abra uma [issue](https://github.com/MatheusEstrela-dev/NewSDC/issues) no GitHub.
+Para suporte, abra uma [issue](https://github.com/defesacivil/newSDC/issues) no GitHub.
 
 ---
 
