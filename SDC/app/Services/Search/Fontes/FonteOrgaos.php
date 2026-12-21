@@ -47,7 +47,7 @@ class FonteOrgaos extends FonteSql
             'subtitle' => trim(($registro->codigo ?? '').' · '.strtoupper((string) ($registro->tipo ?? '')), ' ·'),
             'url' => route('compdec.index').'?search='.urlencode((string) $registro->codigo),
             'icon' => 'building',
-            'tag' => 'ORGAO',
+            'tag' => 'ÓRGÃO',
         ];
     }
 }

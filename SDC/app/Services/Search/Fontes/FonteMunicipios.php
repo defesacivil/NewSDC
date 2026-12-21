@@ -43,7 +43,7 @@ class FonteMunicipios extends FonteSql
             'subtitle' => 'IBGE '.$registro->codigo_ibge,
             'url' => route('cisternas.beneficiarios.index').'?municipio_id='.$registro->id,
             'icon' => 'building',
-            'tag' => 'MUNICIPIO',
+            'tag' => 'MUNICÍPIO',
         ];
     }
 }

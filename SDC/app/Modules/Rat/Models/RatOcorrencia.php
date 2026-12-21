@@ -110,7 +110,16 @@ class RatOcorrencia extends Model implements Rastreavel
 
     public function getStatusLabelAttribute(): string
     {
-        return $this->status === 1 ? 'Finalizado' : 'Em Andamento';
+        return self::rotuloDoStatus($this->status);
+    }
+
+    /**
+     * Nome da situacao para quem le a linha crua do banco (a busca global
+     * recebe stdClass, sem o accessor): 1 e finalizado, o resto em andamento.
+     */
+    public static function rotuloDoStatus(int|string|null $status): string
+    {
+        return (int) $status === 1 ? 'Finalizado' : 'Em Andamento';
     }
 
     public function getProtocoloAttribute(): string
