@@ -430,6 +430,9 @@ class RatUnifiedController extends BaseController
 
     public function edit(string $id): Response
     {
+        // Autoriza com a linha so, antes de montar o agregado (relatos, historico):
+        // quem nao pode recebe 403 sem o custo de carregar tudo.
+        $this->authorize('update', RatOcorrencia::findOrFail($id));
         $ocorrencia = $this->writeService->findById($id);
         abort_if(!$ocorrencia, 404, 'Ocorrência não encontrada.');
 
@@ -461,6 +464,7 @@ class RatUnifiedController extends BaseController
     public function update(Request $request, string $id): RedirectResponse|JsonResponse
     {
         $ocorrencia = RatOcorrencia::findOrFail($id);
+        $this->authorize('update', $ocorrencia);
         if ($this->writeService->prazoEdicaoEncerrado($ocorrencia)) {
             $msg = RatWriteService::MSG_PRAZO_EDICAO_ENCERRADO;
             if ($request->expectsJson() || $request->wantsJson()) {
@@ -517,6 +521,9 @@ class RatUnifiedController extends BaseController
     public function draft(Request $request, string $id): RedirectResponse|JsonResponse
     {
         $inicio = hrtime(true);
+        // Antes da validacao: sem permissao e 403, nao 422. RatPolicy::update deixa
+        // o autor salvar o proprio rascunho mesmo sem rat.protocolos.edit.
+        $this->authorize('update', RatOcorrencia::findOrFail($id));
         // Fora do try: o catch(\Throwable) abaixo transformaria o 422 da
         // validacao em 500 generico.
         $relatos = RatRelatosDTO::fromArray($request->validate(self::REGRAS_RELATOS));
@@ -775,6 +782,7 @@ class RatUnifiedController extends BaseController
             'descricao' => 'nullable|string|max:500',
         ]);
 
+        $this->authorize('update', RatOcorrencia::findOrFail($ocorrenciaId));
         $rat = $this->writeService->findById($ocorrenciaId);
         abort_if(!$rat, 404, 'Ocorrência não encontrada.');
 
@@ -816,6 +824,7 @@ class RatUnifiedController extends BaseController
 
     public function destroyAttachment(string $ocorrenciaId, string $attachmentId): JsonResponse
     {
+        $this->authorize('update', RatOcorrencia::findOrFail($ocorrenciaId));
         $rat = $this->writeService->findById($ocorrenciaId);
         abort_if(!$rat, 404, 'Ocorrência não encontrada.');
 
