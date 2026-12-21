@@ -84,6 +84,7 @@
           :pontos="pontosVisiveis"
           :poligonos="poligonosDoMapa"
           :rotulos="rotulosVisiveis"
+          sobrepor-rotulos
           :fundo="fundoDoMapa"
           :bbox="bbox"
           class="mapa-area"
@@ -163,22 +164,13 @@
         <div class="map-overlay legend-overlay">
           <!-- A legenda cobre TODA situacao que o mapa mostra, inclusive falta de dado. -->
           <template v-if="modoEfetivo === 'municipios'">
-            <h4 class="legend-title">Chuva em 24h por município</h4>
+            <h4 class="legend-title">Chuva por estação (24h)</h4>
             <div class="legend-grid is-duas-colunas">
               <div v-for="faixa in FAIXAS_CINDEC" :key="faixa.rotulo" class="legend-item">
-                <span class="color-box" :style="{ background: faixa.fundo }"></span> {{ faixa.rotulo }}
-              </div>
-              <div class="legend-item">
-                <span class="color-box legend-sem-chuva"></span> Sem chuva (0 mm)
-              </div>
-              <div class="legend-item">
-                <span class="color-box" :style="{ background: corDaClasse('desconhecido') }"></span> Sem leitura
-              </div>
-              <div class="legend-item">
-                <span class="color-box legend-sem-estacao"></span> Sem estação
+                <span class="color-box legend-oval" :style="{ background: faixa.fundo }"></span> {{ faixa.rotulo }}
               </div>
             </div>
-            <p class="legend-footer">Maior valor medido entre as estações do município. Escala do painel CINDEC.</p>
+            <p class="legend-footer">Um oval por estação com chuva a partir de 1 mm e leitura recente. Clique no oval para ver a estação e no município para filtrar a tabela. Escala do painel CINDEC.</p>
           </template>
           <template v-else>
             <h4 class="legend-title">Níveis de Precipitação (24h)</h4>
@@ -428,7 +420,7 @@ const {
   statusMalha,
   poligonosMunicipios,
   contornos,
-  rotulosMunicipios,
+  rotulosEstacoes,
   municipioDe,
   nomeDoMunicipio,
   frescorPorRede,
@@ -436,15 +428,14 @@ const {
   estacoes: estacoesFiltradas,
   escuro: isDarkMode,
   territorio: () => props.municipios,
-  corDaClasse,
   rotuloDaClasse,
   formatarMm,
   formatarDataHora,
 });
 
 const opcoesDeModo = [
-  { valor: 'municipios', rotulo: 'Municípios' },
-  { valor: 'estacoes', rotulo: 'Estações' },
+  { valor: 'municipios', rotulo: 'Chuva por estação' },
+  { valor: 'estacoes', rotulo: 'Níveis LHASA' },
 ];
 
 const modoMapa = ref('municipios');
@@ -626,7 +617,7 @@ const poligonosGeo = computed(() => props.feicoesGeo.map((feicao) => ({
 // Pontos so no modo estacoes; no de municipios, o valor esta no rotulo.
 const pontosVisiveis = computed(() => (modoEfetivo.value === 'estacoes' ? pontosDoMapa.value : []));
 
-const rotulosVisiveis = computed(() => (modoEfetivo.value === 'municipios' ? rotulosMunicipios.value : []));
+const rotulosVisiveis = computed(() => (modoEfetivo.value === 'municipios' ? rotulosEstacoes.value : []));
 
 /*
  * Ordem = empilhamento: municipios embaixo, contornos (REDEC e estado) por
@@ -1223,16 +1214,11 @@ const poligonosDoMapa = computed(() => [
   column-gap: 12px;
 }
 
-/* "Sem chuva" e o veu claro sobre o fundo; precisa de borda para aparecer. */
-.legend-sem-chuva {
-  background: #ffffff;
-  border: 1px solid var(--borda);
-}
-
-/* "Sem estacao" e so o contorno do municipio. */
-.legend-sem-estacao {
-  background: transparent;
-  border: 1px solid var(--texto-fraco);
+/* A amostra da legenda no formato do oval do mapa. */
+.legend-oval {
+  width: 22px;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
 }
 
 .filtro-municipio {
@@ -1341,10 +1327,6 @@ const poligonosDoMapa = computed(() => [
 .dark .inmet-container .rede-badge-cemaden {
   border-color: #a78bfa;
   color: #a78bfa;
-}
-
-.dark .inmet-container .legend-sem-chuva {
-  background: rgba(203, 213, 225, 0.2);
 }
 
 .dark .inmet-container .aviso-titulo {
