@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Search\Fontes;
 
+use App\Modules\Rat\Models\RatOcorrencia;
 use App\Services\Search\FonteSql;
 
 /**
@@ -19,9 +20,14 @@ class FonteRat extends FonteSql
         return 'rat';
     }
 
+    /**
+     * A mesma permissao da lista do RAT (routes/modules/rat.php). O slug antigo,
+     * rat.ocorrencias.view, nao existe no cadastro: so o super-admin recebia
+     * RAT na busca.
+     */
     public function permissao(): ?string
     {
-        return 'rat.ocorrencias.view';
+        return 'rat.protocolos.view';
     }
 
     protected function tabela(): string
@@ -49,7 +55,7 @@ class FonteRat extends FonteSql
         return [
             'id' => $registro->id,
             'title' => $registro->numero_bos,
-            'subtitle' => ucfirst((string) ($registro->status ?? 'RAT')),
+            'subtitle' => RatOcorrencia::rotuloDoStatus($registro->status),
             'url' => route('rat.show', $registro->id),
             'icon' => 'document',
             'tag' => 'RAT',

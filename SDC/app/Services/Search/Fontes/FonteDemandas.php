@@ -14,9 +14,14 @@ class FonteDemandas extends FonteSql
         return 'demandas';
     }
 
+    /**
+     * A mesma permissao da lista de demandas (routes/modules/demandas.php). O
+     * slug antigo, demandas.view, nao existe no cadastro: so o super-admin
+     * recebia demanda na busca.
+     */
     public function permissao(): ?string
     {
-        return 'demandas.view';
+        return 'demandas.chamados.view';
     }
 
     protected function tabela(): string

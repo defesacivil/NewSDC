@@ -44,7 +44,7 @@ class FonteDecretacoes extends FonteSql
         return [
             'id' => $registro->id,
             'title' => $registro->n_protocolo_fide ?? '—',
-            'subtitle' => $registro->tipo_desastre_nome ?? 'Decretacao',
+            'subtitle' => $registro->tipo_desastre_nome ?? 'Decretação',
             'url' => route('decretacoes.show', $registro->id),
             'icon' => 'scale',
             'tag' => 'DECRETO',
