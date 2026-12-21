@@ -510,7 +510,7 @@ def notify(String status, String message) {
       ],
       "actions": [
         { "type": "Action.OpenUrl", "title": "🔍 Abrir Logs no Jenkins", "url": "${env.BUILD_URL}console" },
-        { "type": "Action.OpenUrl", "title": "💻 Revisar Commit", "url": "https://github.com/MatheusEstrela-dev/NewSDC/commit/${env.GIT_COMMIT ?: ''}" }
+        { "type": "Action.OpenUrl", "title": "💻 Revisar Commit", "url": "https://github.com/defesacivil/newSDC/commit/${env.GIT_COMMIT ?: ''}" }
       ]
     }
   }]
