@@ -70,13 +70,16 @@ Route::prefix('rat')->name('rat.')->group(function () {
     // (rat.vistoria.interditar no -001, rat.vistoria.crea no relacionado).
     Route::put('/{id}/termo-interdicao',         [RatTermoInterdicaoController::class, 'salvar'])->name('termo-interdicao.salvar')->middleware('can:rat.protocolos.edit');
     Route::post('/{id}/termo-interdicao/emitir', [RatTermoInterdicaoController::class, 'emitir'])->name('termo-interdicao.emitir')->middleware('can:rat.protocolos.edit');
-    Route::get('/{id}/edit',     [RatUnifiedController::class, 'edit'])->name('edit')->middleware('can:rat.protocolos.edit');
+    // edit, update, draft e anexos: autorizacao pela RatPolicy::update no controller
+    // (autor do proprio rascunho ou rat.protocolos.edit). Com can:rat.protocolos.edit
+    // aqui, quem so tem create gerava o numero e nao conseguia salvar.
+    Route::get('/{id}/edit',     [RatUnifiedController::class, 'edit'])->name('edit');
     Route::get('/{id}/json',     [RatUnifiedController::class, 'showJson'])->name('show-json')->middleware('can:rat.protocolos.view');
-    Route::put('/{id}',          [RatUnifiedController::class, 'update'])->name('update')->middleware('can:rat.protocolos.edit');
-    Route::patch('/{id}',        [RatUnifiedController::class, 'update'])->middleware('can:rat.protocolos.edit');
+    Route::put('/{id}',          [RatUnifiedController::class, 'update'])->name('update');
+    Route::patch('/{id}',        [RatUnifiedController::class, 'update']);
     Route::delete('/{id}',       [RatUnifiedController::class, 'destroy'])->name('destroy')->middleware('can:rat.protocolos.delete');
     Route::patch('/{id}/finalize', [RatUnifiedController::class, 'finalize'])->name('finalize')->middleware('can:rat.protocolos.finalizar');
-    Route::match(['post', 'patch'], '/{id}/draft', [RatUnifiedController::class, 'draft'])->name('draft')->middleware('can:rat.protocolos.edit');
+    Route::match(['post', 'patch'], '/{id}/draft', [RatUnifiedController::class, 'draft'])->name('draft');
     Route::get('/{id}',          [RatUnifiedController::class, 'show'])->name('show')->middleware('can:rat.protocolos.view');
 
     // ── Relatos polimórficos por ocorrência ──────────────────────────────────
@@ -103,8 +106,9 @@ Route::prefix('rat')->name('rat.')->group(function () {
         Route::get('/historico',           [RatUnifiedController::class, 'showHistorico'])->name('historico.show')->middleware('can:rat.historico.view');
         Route::post('/historico',          [RatUnifiedController::class, 'storeHistorico'])->name('historico.store')->middleware('can:rat.relatos.manage');
 
-        Route::post('/attachments',        [RatUnifiedController::class, 'storeAttachment'])->name('attachments.store')->middleware('can:rat.protocolos.edit');
+        // Anexos: RatPolicy::update no controller, como edit/update/draft.
+        Route::post('/attachments',        [RatUnifiedController::class, 'storeAttachment'])->name('attachments.store');
         Route::get('/attachments/{id}',    [RatUnifiedController::class, 'showAttachment'])->name('attachments.show')->middleware('can:rat.protocolos.view');
-        Route::delete('/attachments/{id}', [RatUnifiedController::class, 'destroyAttachment'])->name('attachments.destroy')->middleware('can:rat.protocolos.edit');
+        Route::delete('/attachments/{id}', [RatUnifiedController::class, 'destroyAttachment'])->name('attachments.destroy');
     });
 });

@@ -37,7 +37,11 @@ class RatPolicy extends BasePolicy
      */
     public function update(User $user, RatOcorrencia $ocorrencia): Response
     {
-        if ($ocorrencia->isRascunho() && $user->id === $ocorrencia->created_by) {
+        // Rascunho = RAT ainda nao finalizado (status != 1). Comparacao numerica:
+        // created_by pode chegar do banco como string, e com === a regra nunca
+        // valia. E esta excecao que deixa o cargo so com rat.protocolos.create
+        // (ex.: operator) salvar e anexar no RAT que ele mesmo abriu.
+        if (! $ocorrencia->isFinalizada() && (int) $user->id === (int) $ocorrencia->created_by) {
             return Response::allow();
         }
 
@@ -51,7 +55,7 @@ class RatPolicy extends BasePolicy
 
     public function finalize(User $user, RatOcorrencia $ocorrencia): Response
     {
-        if ($ocorrencia->isFinalizado()) {
+        if ($ocorrencia->isFinalizada()) {
             return Response::deny('Este protocolo já está finalizado.');
         }
 
