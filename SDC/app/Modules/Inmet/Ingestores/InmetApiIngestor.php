@@ -48,7 +48,13 @@ final class InmetApiIngestor implements FonteIngestor
 
         $uf = (string) config('medalhao.inmet.uf', 'MG');
         $somenteOperantes = (bool) config('medalhao.inmet.somente_operantes', true);
-        $dia = Carbon::now('America/Sao_Paulo')->format('Y-m-d');
+
+        // Ontem e hoje, em UTC (o dia da API e UTC). So o dia corrente deixava
+        // furada a soma de 24 h do gold.inmet_mapa depois de qualquer parada do
+        // coletor; e, pelo dia de Brasilia, das 21h a meia-noite as horas novas
+        // (ja no dia seguinte em UTC) nao eram pedidas.
+        $dia = Carbon::now('UTC')->format('Y-m-d');
+        $diaInicial = Carbon::now('UTC')->subDay()->format('Y-m-d');
 
         $estacoes = $this->estacoesDoRecorte($uf, $somenteOperantes);
 
@@ -57,7 +63,7 @@ final class InmetApiIngestor implements FonteIngestor
             $estacoes
         )));
 
-        $resultado = $this->cliente->leiturasEmLote($codigos, $dia);
+        $resultado = $this->cliente->leiturasEmLote($codigos, $diaInicial, $dia);
 
         // Falha parcial e ciclo valido (o proximo recoleta); falha TOTAL nao.
         // Sem esta trava, token ausente ou vencido (a API responde 404 em todas
@@ -80,6 +86,7 @@ final class InmetApiIngestor implements FonteIngestor
 
         return new PayloadBruto($conteudo, $this->formato(), [
             'dia' => $dia,
+            'dia_inicial' => $diaInicial,
             'uf' => $uf,
             'estacoes_no_inventario' => count($estacoes),
             'estacoes_com_resposta' => count($codigos) - count($resultado['falhas']),
