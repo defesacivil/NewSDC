@@ -94,27 +94,6 @@ final class AvaliacaoChecklist
         ];
     }
 
-    /**
-     * "Nao se aplica", com a justificativa na observacao.
-     *
-     * @return list<Item>
-     */
-    public function naoAplicaveis(): array
-    {
-        return $this->filtrar(static fn (array $i): bool => $i['resposta'] === RespostaChecklist::NaoAplicavel->value);
-    }
-
-    /**
-     * Textos livres escritos, como as observacoes gerais (OG).
-     *
-     * @return list<Item>
-     */
-    public function textosLivres(): array
-    {
-        return $this->filtrar(static fn (array $i): bool => $i['tipo'] === TipoItemChecklist::Texto->value
-            && trim((string) $i['observacao']) !== '');
-    }
-
     /** @return list<Item> */
     public function semResposta(): array
     {

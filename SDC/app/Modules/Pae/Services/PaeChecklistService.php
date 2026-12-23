@@ -16,6 +16,7 @@ use App\Modules\Pae\Support\Checklist\LeitorChecklist;
 use App\Modules\Pae\Support\ProcessoPae;
 use App\Modules\Pae\Support\TimelinePae;
 use App\Modules\Pae\Support\TravaProtocolo;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,10 @@ final class PaeChecklistService
         $anterior = $this->respostasDoCicloAnterior($protocolo, $pasta);
         $grupos = $pasta->itens()
             ->visiveisNo($protocolo)
-            ->with(['respostas' => static fn (HasMany $q) => $q->where('protocolo_id', $protocolo->id)->with('atualizador:id,name')])
+            // Conta excluida depois de responder continua com o nome, como na impressao (LeitorChecklist).
+            ->with(['respostas' => static fn (HasMany $q) => $q->where('protocolo_id', $protocolo->id)->with([
+                'atualizador' => static fn (BelongsTo $u) => $u->withTrashed()->select(['id', 'name']),
+            ])])
             ->orderBy('ordem')
             ->get()
             ->groupBy('grupo')

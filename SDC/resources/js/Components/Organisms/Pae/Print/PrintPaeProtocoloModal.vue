@@ -23,9 +23,13 @@ const props = defineProps({
 defineEmits(['close']);
 
 // A janela de impressao leva so o CSS do BasePrintModal: o resto vai inline. A linha
-// nao se parte entre paginas e o texto longo mantem as quebras digitadas.
+// nao se parte entre paginas, o titulo de grupo nao fica sozinho no pe da pagina e o
+// texto longo mantem as quebras digitadas (palavra sem espaco, como um link, tambem quebra).
 const SEM_QUEBRA = 'break-inside: avoid; page-break-inside: avoid;';
-const TEXTO_LONGO = 'white-space: pre-wrap; text-align: justify;';
+const JUNTO_DO_SEGUINTE = 'break-after: avoid; page-break-after: avoid;';
+const TEXTO_LONGO = 'white-space: pre-wrap; text-align: justify; overflow-wrap: anywhere;';
+// Quem gravou a resposta do checklist e quando.
+const REGISTRO = 'font-size: 8px; color: #555; margin-top: 2px;';
 const RESOLUCAO = 'Resolução GMG nº 83/2024';
 
 const repositorio = new ApiPaeProtocoloRepository();
@@ -180,36 +184,51 @@ function emPares(campos) {
               </table>
             </PrintSection>
 
-            <PrintSection v-if="checklist.nao_aplicaveis.length" titulo="ITENS QUE NÃO SE APLICAM" is-subsection>
-              <table class="bos-table">
-                <thead>
-                  <tr>
-                    <td class="field-label" width="8%">ITEM</td>
-                    <td class="field-label" width="12%">PASTA</td>
-                    <td class="field-label" width="40%">REQUISITO</td>
-                    <td class="field-label" width="40%">JUSTIFICATIVA</td>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="item in checklist.nao_aplicaveis" :key="item.codigo" :style="SEM_QUEBRA">
-                    <td class="field-value">{{ item.codigo }}</td>
-                    <td class="field-value">{{ item.pasta }}</td>
+            <!-- O checklist inteiro, como esta no banco: pasta a pasta, na ordem e nos grupos da tela.
+                 O nome da pasta fica no cabecalho da tabela, que se repete a cada pagina. -->
+            <table v-for="pasta in checklist.pastas" :key="pasta.nome" class="bos-table">
+              <thead>
+                <tr>
+                  <td class="subsection-title" colspan="4">{{ pasta.nome }} · {{ pasta.titulo }} ({{ pasta.respondidos }} de {{ pasta.total }} respondidos)</td>
+                </tr>
+                <tr v-if="pasta.preenchida">
+                  <td class="field-label" width="7%">ITEM</td>
+                  <td class="field-label" width="45%">REQUISITO</td>
+                  <td class="field-label" width="12%">RESPOSTA</td>
+                  <td class="field-label" width="36%">OBSERVAÇÃO</td>
+                </tr>
+              </thead>
+              <tbody v-if="!pasta.preenchida">
+                <tr>
+                  <td class="field-value" colspan="4">Nenhum item preenchido nesta pasta.</td>
+                </tr>
+              </tbody>
+              <tbody v-for="grupo in pasta.grupos" :key="`${pasta.nome}-${grupo.titulo}`">
+                <tr v-if="pasta.grupos.length > 1" :style="`${SEM_QUEBRA} ${JUNTO_DO_SEGUINTE}`">
+                  <td class="field-label" colspan="4">{{ grupo.titulo }}</td>
+                </tr>
+                <tr v-for="item in grupo.itens" :key="item.codigo" :style="item.pergunta ? SEM_QUEBRA : null">
+                  <td class="field-value">{{ item.codigo }}</td>
+                  <template v-if="item.pergunta">
                     <td class="field-value">{{ item.texto }}</td>
-                    <td class="field-value" :style="TEXTO_LONGO">{{ item.justificativa }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </PrintSection>
-
-            <PrintSection v-if="checklist.observacoes_gerais" titulo="OBSERVAÇÕES GERAIS" is-subsection>
-              <table class="bos-table">
-                <tbody>
-                  <tr>
-                    <td class="field-value" :style="`${TEXTO_LONGO} padding: 8px;`">{{ checklist.observacoes_gerais }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </PrintSection>
+                    <td class="field-value" :style="item.marca ? 'font-weight: bold;' : null">
+                      {{ item.resposta }}
+                      <div v-if="item.marca" style="font-size: 8px;">{{ item.marca }}</div>
+                    </td>
+                    <td class="field-value">
+                      <div v-if="item.observacao" :style="TEXTO_LONGO">{{ item.observacao }}</div>
+                      <div v-if="item.registro" :style="REGISTRO">{{ item.registro }}</div>
+                    </td>
+                  </template>
+                  <!-- Texto livre (como as Observacoes gerais) pode ser longo: ocupa a linha e se parte entre paginas. -->
+                  <td v-else class="field-value" colspan="3">
+                    <div style="font-weight: bold;">{{ item.texto }}</div>
+                    <div v-if="item.observacao" :style="TEXTO_LONGO">{{ item.observacao }}</div>
+                    <div v-if="item.registro" :style="REGISTRO">{{ item.registro }}</div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </PrintSection>
 
           <PrintSection v-if="emissao.notificacoes?.length" titulo="NOTIFICAÇÕES">
