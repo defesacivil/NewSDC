@@ -10,4 +10,14 @@ enum RespostaChecklist: string
     case Sim = 'sim';
     case Nao = 'nao';
     case NaoAplicavel = 'nao_aplicavel';
+
+    /** Como o botao da tela (PaeChecklistItem.vue). */
+    public function rotulo(): string
+    {
+        return match ($this) {
+            self::Sim => 'Sim',
+            self::Nao => 'Não',
+            self::NaoAplicavel => 'Não se aplica',
+        };
+    }
 }

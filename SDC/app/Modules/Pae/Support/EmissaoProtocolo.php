@@ -7,6 +7,9 @@ namespace App\Modules\Pae\Support;
 use App\Models\Municipio;
 use App\Modules\Pae\Enums\NivelEmergencia;
 use App\Modules\Pae\Enums\SituacaoPrazo;
+use App\Modules\Pae\Enums\TipoItemChecklist;
+use App\Modules\Pae\Models\PaeChecklistItem;
+use App\Modules\Pae\Models\PaeChecklistPasta;
 use App\Modules\Pae\Models\PaeDilacao;
 use App\Modules\Pae\Models\PaeMunicipioImpactado;
 use App\Modules\Pae\Models\PaeNotificacao;
@@ -29,6 +32,12 @@ use Illuminate\Support\Str;
 final class EmissaoProtocolo
 {
     private const SEM_FEAM = 'Não calculado: falta a data da notificação da FEAM';
+
+    /** Marca do item com resposta desfavoravel que o empreendedor corrige: a que vai na notificacao. */
+    private const PENDENCIA = 'PENDÊNCIA';
+
+    /** Marca da resposta desfavoravel que nao se corrige (J.3, entrega fora do prazo): pesa, mas nao se cobra. */
+    private const RESSALVA = 'RESSALVA';
 
     /**
      * Dados do protocolo e informacoes basicas.
@@ -173,34 +182,100 @@ final class EmissaoProtocolo
     }
 
     /**
-     * Andamento e o que o analista escreveu no checklist GMG 83. Pendencia e so a
-     * cobravel (AvaliacaoChecklist::cobraveis), a mesma que vai na notificacao.
+     * O checklist GMG 83 como esta gravado: o andamento, as pendencias a corrigir e
+     * cada pasta com todos os itens. Pendencia a corrigir e so a cobravel
+     * (AvaliacaoChecklist::cobraveis), a mesma que vai na notificacao.
      *
      * @return array<string, mixed>|null  null: nada respondido nem escrito
      */
     private static function checklist(PaeProtocolo $protocolo): ?array
     {
-        $avaliacao = LeitorChecklist::avaliar($protocolo);
-        $progresso = $avaliacao->progresso();
-        $item = static fn (array $i): array => ['codigo' => $i['codigo'], 'pasta' => $i['pasta'], 'texto' => $i['texto']];
-
-        $naoAplicaveis = array_map(static fn (array $i): array => [...$item($i), 'justificativa' => self::texto($i['observacao'])], $avaliacao->naoAplicaveis());
-        $observacoes = self::texto(implode("\n\n", array_map(static fn (array $i): string => trim((string) $i['observacao']), $avaliacao->textosLivres())));
-
-        if ($progresso['respondidos'] === 0 && $naoAplicaveis === [] && $observacoes === null) {
+        $pastas = LeitorChecklist::pastas($protocolo, comAutor: true);
+        if (! $pastas->contains(static fn (PaeChecklistPasta $pasta): bool => $pasta->itens->contains(self::preenchido(...)))) {
             return null;
         }
 
+        $avaliacao = LeitorChecklist::avaliacao($pastas);
+        $cobraveis = $avaliacao->cobraveis();
+        // A mesma regra da contagem: so a cobravel e pendencia; o resto da resposta desfavoravel e ressalva.
+        $marcas = array_fill_keys(array_column($cobraveis, 'codigo'), self::PENDENCIA)
+            + array_fill_keys(array_column($avaliacao->pendencias(), 'codigo'), self::RESSALVA);
+
         return [
-            ...$progresso,
+            ...$avaliacao->progresso(),
             'pendencias' => array_map(static fn (array $i): array => [
-                ...$item($i),
+                'codigo' => $i['codigo'],
+                'pasta' => $i['pasta'],
+                'texto' => $i['texto'],
                 'artigos' => self::texto($i['artigos']),
                 'observacao' => self::texto($i['observacao']),
-            ], $avaliacao->cobraveis()),
-            'nao_aplicaveis' => $naoAplicaveis,
-            'observacoes_gerais' => $observacoes,
+            ], $cobraveis),
+            'pastas' => $pastas->map(static fn (PaeChecklistPasta $pasta): array => self::pastaDoChecklist($pasta, $marcas))->values()->all(),
         ];
+    }
+
+    /**
+     * Uma pasta com todos os itens visiveis no protocolo, na ordem e nos grupos da
+     * tela (PaeChecklistService::pasta). Pasta sem nada gravado vai sem os itens:
+     * a impressao diz so que nada foi preenchido nela.
+     *
+     * @param  array<string, string>  $marcas  codigo => PENDENCIA ou RESSALVA
+     * @return array<string, mixed>
+     */
+    private static function pastaDoChecklist(PaeChecklistPasta $pasta, array $marcas): array
+    {
+        $perguntas = $pasta->itens->filter(static fn (PaeChecklistItem $item): bool => $item->tipo === TipoItemChecklist::Resposta);
+        $preenchida = $pasta->itens->contains(self::preenchido(...));
+
+        return [
+            'nome' => $pasta->nome,
+            'titulo' => $pasta->titulo,
+            'respondidos' => $perguntas->filter(static fn (PaeChecklistItem $item): bool => $item->respostas->first()?->resposta !== null)->count(),
+            'total' => $perguntas->count(),
+            'preenchida' => $preenchida,
+            'grupos' => ! $preenchida ? [] : $pasta->itens
+                ->groupBy(static fn (PaeChecklistItem $item): string => (string) $item->grupo)
+                ->map(static fn (\Illuminate\Support\Collection $itens, string $titulo): array => [
+                    'titulo' => $titulo,
+                    'itens' => $itens->map(static fn (PaeChecklistItem $item): array => self::itemDoChecklist($item, $marcas))->values()->all(),
+                ])
+                ->values()
+                ->all(),
+        ];
+    }
+
+    /**
+     * Um item como esta no banco: a resposta, a observacao e quem a gravou por ultimo
+     * (o banco guarda so a ultima gravacao de cada item).
+     *
+     * @param  array<string, string>  $marcas  codigo => PENDENCIA ou RESSALVA
+     * @return array<string, mixed>
+     */
+    private static function itemDoChecklist(PaeChecklistItem $item, array $marcas): array
+    {
+        $gravada = $item->respostas->first();
+        $pergunta = $item->tipo === TipoItemChecklist::Resposta;
+
+        return [
+            'codigo' => $item->codigo,
+            'texto' => $item->texto,
+            'pergunta' => $pergunta,
+            'resposta' => $pergunta ? ($gravada?->resposta?->rotulo() ?? 'Sem resposta') : null,
+            // A resposta que a tela pinta de vermelho, separada entre o que se corrige e o que nao.
+            'marca' => $marcas[$item->codigo] ?? null,
+            'observacao' => self::texto($gravada?->observacao),
+            'registro' => ! self::preenchido($item) ? null : self::texto(implode(' · ', array_filter([
+                self::texto($gravada?->atualizador?->name),
+                $gravada?->updated_at?->format('d/m/Y H:i'),
+            ]))),
+        ];
+    }
+
+    private static function preenchido(PaeChecklistItem $item): bool
+    {
+        $gravada = $item->respostas->first();
+
+        return $gravada !== null && ($gravada->resposta !== null || self::texto($gravada->observacao) !== null);
     }
 
     /**
