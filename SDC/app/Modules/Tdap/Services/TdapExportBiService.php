@@ -37,11 +37,19 @@ class TdapExportBiService
         if ($prestadorId = $filtros['prestador_id'] ?? null) {
             $query->where('p.id', (int) $prestadorId);
         }
-        if ($municipioId = $filtros['municipio_id'] ?? null) {
+        // `!== null`, nao truthiness: o escopo "sem lotacao" e o municipio 0
+        // (EscopoDeLeitura::SEM_ESCOPO) e tem de filtrar, devolvendo nada.
+        if (($municipioId = $filtros['municipio_id'] ?? null) !== null && $municipioId !== '') {
             $query->where('m.id', (int) $municipioId);
         }
 
-        return $query->orderBy('v.data_aprovacao')
+        // Pagina por cursor: o cliente manda o ultimo viagem_id recebido. A ordem
+        // tem de ser a do cursor (v.id), senao a pagina seguinte pula ou repete.
+        if (($aposId = $filtros['apos_id'] ?? null) !== null) {
+            $query->where('v.id', '>', (int) $aposId);
+        }
+
+        return $query->orderBy('v.id')
             ->limit((int) ($filtros['limit'] ?? 10000))
             ->get()
             ->map(fn (object $row): array => $this->mapearLinha($row))

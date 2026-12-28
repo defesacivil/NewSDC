@@ -365,7 +365,7 @@ class TdapFechamentoVigenciaVolumeTest extends TestCase
         $outro = Municipio::factory()->create()->id;
         app(CronoViagemService::class)->validar($this->registrar(now()->subDay()->toDateTimeString())->id, true);
 
-        $linhas = $this->actingAs($this->comPermissoes(['tdap.cronogramas.export'], $outro))
+        $linhas = $this->actingAs($this->comPermissoes(['tdap.cronogramas.view', 'tdap.cronogramas.export'], $outro))
             ->getJson(route('api.v1.tdap.cronogramas', ['municipio_id' => $this->municipioId]))
             ->assertOk()
             ->json('data');
@@ -407,7 +407,7 @@ class TdapFechamentoVigenciaVolumeTest extends TestCase
     {
         app(CronoViagemService::class)->validar($this->registrar(now()->subDay()->toDateTimeString())->id, true);
 
-        $this->actingAs($this->semOrgao(['tdap.cronogramas.export']))
+        $this->actingAs($this->semOrgao(['tdap.cronogramas.view', 'tdap.cronogramas.export']))
             ->getJson(route('api.v1.tdap.cronogramas', ['municipio_id' => $this->municipioId]))
             ->assertOk()
             ->assertJsonPath('total', 0);
@@ -467,7 +467,7 @@ class TdapFechamentoVigenciaVolumeTest extends TestCase
         foreach (range(1, 3) as $_) {
             $svc->validar($this->registrar(now()->subDay()->toDateTimeString())->id, true);
         }
-        $estadual = $this->comPermissoes(['tdap.cronogramas.export']);
+        $estadual = $this->comPermissoes(['tdap.cronogramas.view', 'tdap.cronogramas.export']);
 
         $p1 = $this->actingAs($estadual)->getJson(route('api.v1.tdap.cronogramas', ['municipio_id' => $this->municipioId, 'limit' => 2]))->assertOk();
         $cursor = $p1->json('meta.proximo_apos_id');
@@ -484,7 +484,7 @@ class TdapFechamentoVigenciaVolumeTest extends TestCase
 
     public function test_api_bi_recusa_limite_acima_do_teto(): void
     {
-        $this->actingAs($this->comPermissoes(['tdap.cronogramas.export']))
+        $this->actingAs($this->comPermissoes(['tdap.cronogramas.view', 'tdap.cronogramas.export']))
             ->getJson(route('api.v1.tdap.cronogramas', ['limit' => 50000]))
             ->assertStatus(422);
     }
@@ -493,7 +493,7 @@ class TdapFechamentoVigenciaVolumeTest extends TestCase
     {
         app(CronoViagemService::class)->validar($this->registrar(now()->subDay()->toDateTimeString())->id, true);
 
-        $total = $this->actingAs($this->comPermissoes(['tdap.cronogramas.export']))
+        $total = $this->actingAs($this->comPermissoes(['tdap.cronogramas.view', 'tdap.cronogramas.export']))
             ->getJson(route('api.v1.tdap.cronogramas', ['municipio_id' => $this->municipioId]))
             ->assertOk()
             ->json('total');
