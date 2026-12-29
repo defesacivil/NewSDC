@@ -10,6 +10,9 @@
         <PrimaryButton v-if="canAtivar && c.estado === 'rascunho'" :disabled="!podeAtivar || ativando" @click="ativar">
           {{ ativando ? 'Ativando...' : 'Ativar' }}
         </PrimaryButton>
+        <SecondaryButton v-if="canProrrogar && c.estado === 'ativo'" @click="showProrrogar = true">
+          Prorrogar
+        </SecondaryButton>
         <DangerButton v-if="canEncerrar && c.estado === 'ativo'" @click="encerrar">
           Encerrar
         </DangerButton>
@@ -180,8 +183,14 @@
                         <td class="px-4 py-3 text-right">{{ Number(cc.agua_entregue).toFixed(2) }}</td>
                         <td class="px-4 py-3 text-right">{{ cc.percentual }}%</td>
                         <td class="px-4 py-3 text-right space-x-2">
+                          <button v-if="canVerViagens" @click="abrirViagens(cc)" class="text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100 text-sm">
+                            Viagens ({{ cc.viagens_count }})
+                          </button>
                           <button v-if="canRegistrarViagem && c.estado === 'ativo'" @click="abrirRegistrarViagem(cc)" class="text-blue-600 hover:text-blue-800 text-sm">
                             + Viagem
+                          </button>
+                          <button v-if="canAlocarCaminhao && c.estado !== 'encerrado'" @click="abrirEditarAlocacao(cc)" class="text-blue-600 hover:text-blue-800 text-sm">
+                            Editar
                           </button>
                           <button v-if="canAlocarCaminhao && c.estado !== 'encerrado'" @click="removerCaminhao(cc)" class="text-red-600 hover:text-red-800 text-sm">
                             Remover
@@ -209,8 +218,14 @@
       </template>
 
       <template #mobile-actions="{ item: cc }">
+        <button v-if="canVerViagens" @click="abrirViagens(cc)" class="text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100 text-sm">
+          Viagens ({{ cc.viagens_count }})
+        </button>
         <button v-if="canRegistrarViagem && c.estado === 'ativo'" @click="abrirRegistrarViagem(cc)" class="text-blue-600 hover:text-blue-800 text-sm">
         + Viagem
+        </button>
+        <button v-if="canAlocarCaminhao && c.estado !== 'encerrado'" @click="abrirEditarAlocacao(cc)" class="text-blue-600 hover:text-blue-800 text-sm">
+          Editar
         </button>
         <button v-if="canAlocarCaminhao && c.estado !== 'encerrado'" @click="removerCaminhao(cc)" class="text-red-600 hover:text-red-800 text-sm">
         Remover
@@ -263,8 +278,10 @@
       :cronograma-id="c.id"
       :cronograma-numero="c.numero"
       :caminhoes="caminhoesPrestador"
+      :situacao-caminhoes="situacaoCaminhoes"
       :ja-alocados="(c.caminhoes || []).map(cc => cc.caminhao_id)"
       :comunidades="comunidades"
+      :alocacao="alocacaoEmEdicao"
       :consumo-diario="c.consumo_diario"
       :dias="c.dias"
       @close="showAlocar = false"
@@ -276,6 +293,22 @@
       :placa="cronoCaminhaoSelecionado?.placa ?? ''"
       :data-limite="c.dt_final_efetiva ?? null"
       @close="showViagem = false"
+    />
+
+    <ViagensDoCaminhaoModal
+      :show="showViagens"
+      :crono-caminhao-id="cronoCaminhaoSelecionado?.id ?? 0"
+      :placa="cronoCaminhaoSelecionado?.placa ?? ''"
+      :can-excluir="canRegistrarViagem"
+      @close="showViagens = false"
+    />
+
+    <ProrrogarCronogramaModal
+      :show="showProrrogar"
+      :cronograma-id="c.id"
+      :numero="c.numero"
+      :fim-atual="c.dt_final_efetiva ?? null"
+      @close="showProrrogar = false"
     />
 
     <PrintCronogramaModal
@@ -320,7 +353,9 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import TdapPageHeader from '@/Components/Organisms/Tdap/Header/TdapPageHeader.vue';
 import FaseTramiteBadge from '@/Components/Organisms/Tdap/FaseTramiteBadge.vue';
 import AlocarCaminhaoModal from '@/Components/Organisms/Tdap/AlocarCaminhaoModal.vue';
+import ProrrogarCronogramaModal from '@/Components/Organisms/Tdap/ProrrogarCronogramaModal.vue';
 import RegistrarViagemModal from '@/Components/Organisms/Tdap/RegistrarViagemModal.vue';
+import ViagensDoCaminhaoModal from '@/Components/Organisms/Tdap/ViagensDoCaminhaoModal.vue';
 import CronogramaComprovantesSection from '@/Components/Organisms/Tdap/CronogramaComprovantesSection.vue';
 import CronogramaHistoricoModal from '@/Components/Organisms/Tdap/CronogramaHistoricoModal.vue';
 import CronogramaTramitacaoPanel from '@/Components/Organisms/Tdap/CronogramaTramitacaoPanel.vue';
@@ -351,53 +386,73 @@ const props = defineProps({
   canProrrogar:      { type: Boolean, default: false },
   canAlocarCaminhao: { type: Boolean, default: false },
   canValidarViagem:  { type: Boolean, default: false },
+  canVerViagens:     { type: Boolean, default: false },
   canRegistrarViagem: { type: Boolean, default: false },
   // Cronograma ja ativado: retrato da ativacao; rascunho: vinculos atuais.
   pontosCaptacao:    { type: Array, default: () => [] },
 });
 
-const c = computed(() => props.cronograma.data ?? props.cronograma).value;
+// Reativo: as acoes da ficha voltam para a propria ficha com preserveState, e
+// uma copia fixa deixava a tela com os dados de antes da acao.
+const c = computed(() => props.cronograma.data ?? props.cronograma);
 
 // A ficha ja tem tudo o que o impresso usa: monta o mesmo formato do endpoint
 // tdap.cronogramas.impressao (usado pela listagem) sem nova requisicao.
 const impressaoOpen = ref(false);
 const relatorioOpen = ref(false);
-const dadosImpressao = computed(() => ({ cronograma: c, pontos_captacao: props.pontosCaptacao }));
+const dadosImpressao = computed(() => ({ cronograma: c.value, pontos_captacao: props.pontosCaptacao }));
 const ativando = ref(false);
 const showAlocar = ref(false);
 const showViagem = ref(false);
+const showViagens = ref(false);
+const showProrrogar = ref(false);
+/** Alocacao aberta para edicao; null = o modal esta alocando um caminhao novo. */
+const alocacaoEmEdicao = ref(null);
 const cronoCaminhaoSelecionado = ref(null);
 
 // Caminhoes do prestador deste cronograma — alimentado quando o modal abre
 const caminhoesPrestador = ref([]);
+/** pronto | carregando | erro -- o modal avisa, em vez de mostrar lista vazia. */
+const situacaoCaminhoes = ref('pronto');
+let buscaDeCaminhoes = 0;
 
 const descricao = computed(() => {
   const parts = [];
-  if (c.prestador?.nome) parts.push(c.prestador.nome);
-  if (c.municipio?.nome) parts.push(c.municipio.nome + (c.municipio.uf ? '/' + c.municipio.uf : ''));
+  if (c.value.prestador?.nome) parts.push(c.value.prestador.nome);
+  if (c.value.municipio?.nome) parts.push(c.value.municipio.nome + (c.value.municipio.uf ? '/' + c.value.municipio.uf : ''));
   return parts.join(' — ');
 });
 
 async function abrirAlocar() {
-  // Carrega caminhoes do prestador uma vez
-  if (caminhoesPrestador.value.length === 0 && c.prestador_id) {
-    try {
-      const res = await fetch(`${route('tdap.frota.index')}?prestador_id=${c.prestador_id}&ativo=1&per_page=200`, {
-        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-      });
-      if (res.ok) {
-        const json = await res.json();
-        caminhoesPrestador.value = (json?.props?.caminhoes?.data ?? []).map(c => ({
-          id: c.id,
-          placa: c.placa,
-          marca: c.marca,
-          modelo: c.modelo,
-          capacidade_m3: c.capacidade_m3,
-        }));
-      }
-    } catch (_) {/* silent */}
-  }
+  alocacaoEmEdicao.value = null;
   showAlocar.value = true;
+
+  // Busca a cada abertura: caminhao cadastrado em outra aba aparece sem recarregar.
+  // So a ultima busca vale: a resposta atrasada de uma abertura anterior e descartada.
+  const busca = ++buscaDeCaminhoes;
+  situacaoCaminhoes.value = 'carregando';
+  try {
+    const res = await fetch(route('tdap.crono_caminhoes.disponiveis', c.value.id), {
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    if (!res.ok) throw new Error(String(res.status));
+    const { data } = await res.json();
+    if (busca !== buscaDeCaminhoes) return;
+    caminhoesPrestador.value = data;
+    situacaoCaminhoes.value = 'pronto';
+  } catch (_) {
+    if (busca === buscaDeCaminhoes) situacaoCaminhoes.value = 'erro';
+  }
+}
+
+function abrirEditarAlocacao(cc) {
+  alocacaoEmEdicao.value = cc;
+  showAlocar.value = true;
+}
+
+function abrirViagens(cc) {
+  cronoCaminhaoSelecionado.value = { id: cc.id, placa: cc.placa };
+  showViagens.value = true;
 }
 
 function abrirRegistrarViagem(cc) {
@@ -411,9 +466,9 @@ function removerCaminhao(cc) {
 }
 
 function ativar() {
-  if (!confirm(`Ativar o cronograma ${c.numero}? Esta acao notifica o prestador.`)) return;
+  if (!confirm(`Ativar o cronograma ${c.value.numero}? Esta acao notifica o prestador.`)) return;
   ativando.value = true;
-  router.post(route('tdap.cronogramas.ativar', c.id), {}, {
+  router.post(route('tdap.cronogramas.ativar', c.value.id), {}, {
     onFinish: () => { ativando.value = false; },
   });
 }
@@ -421,7 +476,7 @@ function ativar() {
 function encerrar() {
   const obs = prompt('Observação do encerramento (opcional):') ?? '';
   if (obs === null) return;
-  router.post(route('tdap.cronogramas.encerrar', c.id), { observacao: obs });
+  router.post(route('tdap.cronogramas.encerrar', c.value.id), { observacao: obs });
 }
 
 // Histórico / timeline (reusa endpoint generico tdap.historicos.por_entidade)
@@ -453,7 +508,7 @@ async function abrirHistorico() {
   historicoOpen.value = true;
   historicoLoading.value = true;
   try {
-    const url = `${route('tdap.historicos.por_entidade')}?entity_type=cronograma&entity_id=${c.id}`;
+    const url = `${route('tdap.historicos.por_entidade')}?entity_type=cronograma&entity_id=${c.value.id}`;
     const res = await fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
     if (res.ok) {
       const json = await res.json();
@@ -479,8 +534,8 @@ function arquivarToggle() {
 }
 
 function confirmArchive() {
-  const routeName = c.arquivado ? 'tdap.cronogramas.desarquivar' : 'tdap.cronogramas.arquivar';
-  router.patch(route(routeName, c.id), {}, {
+  const routeName = c.value.arquivado ? 'tdap.cronogramas.desarquivar' : 'tdap.cronogramas.arquivar';
+  router.patch(route(routeName, c.value.id), {}, {
     preserveScroll: true,
     onStart: () => { archiveLoading.value = true; },
     onFinish: () => { archiveLoading.value = false; },

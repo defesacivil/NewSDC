@@ -18,6 +18,7 @@ use App\Modules\Tdap\Resources\CronoViagemResource;
 use App\Modules\Tdap\Services\CronoViagemService;
 use App\Modules\Tdap\Support\EscopoDeLeitura;
 use App\Support\Perfil\OrgaoDeLotacao;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -126,6 +127,32 @@ class CronoViagemController extends Controller
         }
 
         return back()->with('success', $mensagem);
+    }
+
+    /**
+     * Viagens de um caminhao alocado, para a ficha do cronograma (JSON sob
+     * demanda: a ficha nao carrega as viagens de toda a frota).
+     */
+    public function doCaminhao(CronoCaminhao $cronoCaminhao, Request $request): JsonResponse
+    {
+        $cronograma = $cronoCaminhao->cronograma;
+        EscopoDeLeitura::garantir($request->user(), $cronograma?->municipio_id);
+
+        $encerrado = $cronograma?->encerrado_em !== null;
+
+        return response()->json([
+            'data' => $this->service->listarDoCaminhao($cronoCaminhao->id)
+                ->map(fn (CronoViagem $viagem): array => [
+                    'id'                  => $viagem->id,
+                    'data_registro'       => $viagem->data_registro?->toIso8601String(),
+                    'obs'                 => $viagem->obs,
+                    'status'              => $viagem->status,
+                    'status_confirmacao'  => $viagem->status_confirmacao,
+                    'obs_confirmacao'     => $viagem->obs_confirmacao,
+                    'motivo_nao_exclusao' => $viagem->motivoParaNaoExcluir($encerrado),
+                ])
+                ->all(),
+        ]);
     }
 
     public function store(StoreCronoViagemRequest $request): RedirectResponse

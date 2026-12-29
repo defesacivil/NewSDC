@@ -454,22 +454,13 @@ class CronoViagemService
             // ele, excluir corria com a aprovacao e apagava viagem ja paga.
             $viagem = CronoViagem::query()->lockForUpdate()->findOrFail($id);
 
-            // validar() so decide viagem pendente: aprovada nao volta a ser
-            // rejeitada, entao "rejeite primeiro" mandava a um beco sem saida.
-            if ($viagem->validado === CronoViagem::STATUS_APROVADA) {
-                throw new \DomainException('Viagem aprovada nao pode ser excluida: ela ja conta na agua entregue e no valor do cronograma.');
-            }
-
-            // M1 (auditoria 2026-11-05): o municipio ja atestou (confirmou ou
-            // reprovou). Excluir apagava esse ato sem trilha; a CEDEC rejeita.
-            if ($viagem->confirmado_em !== null) {
-                throw new \DomainException('Viagem ja atestada pelo municipio nao pode ser excluida. Rejeite-a na validacao.');
-            }
-
-            // Cronograma encerrado e registro fechado (mesma regra das alocacoes).
             $cronogramaId = CronoCaminhao::withTrashed()->whereKey($viagem->crono_caminhao_id)->value('cronograma_id');
-            if ($cronogramaId !== null && Cronograma::withTrashed()->whereKey($cronogramaId)->whereNotNull('encerrado_em')->exists()) {
-                throw new \DomainException('Cronograma encerrado nao aceita exclusao de viagens. Rejeite-a na validacao.');
+            $encerrado = $cronogramaId !== null
+                && Cronograma::withTrashed()->whereKey($cronogramaId)->whereNotNull('encerrado_em')->exists();
+
+            $motivo = $viagem->motivoParaNaoExcluir($encerrado);
+            if ($motivo !== null) {
+                throw new \DomainException($motivo);
             }
 
             $cronoCaminhaoId = $viagem->crono_caminhao_id;

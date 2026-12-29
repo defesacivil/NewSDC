@@ -189,6 +189,7 @@ class CronogramaService
                 // Sem lista de colunas: no BelongsToMany o `id` sem tabela
                 // colide com o `id` do pivot.
                 'pontosCaptacao',
+                'caminhoes' => fn ($q) => $q->withCount('viagens'),
                 'caminhoes.caminhao:id,placa,marca,modelo,capacidade_m3',
                 'comprovantes',
             ])

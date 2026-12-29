@@ -173,6 +173,34 @@ class CronoViagem extends Model
         return null;
     }
 
+    /**
+     * Por que esta viagem nao pode ser excluida; null = pode.
+     *
+     * Fonte unica para CronoViagemService::remover e a lista de viagens da
+     * ficha: a tela desabilita exatamente o que o servidor recusaria.
+     */
+    public function motivoParaNaoExcluir(bool $cronogramaEncerrado): ?string
+    {
+        // validar() so decide viagem pendente: aprovada nao volta a ser
+        // rejeitada, entao "rejeite primeiro" mandava a um beco sem saida.
+        if ($this->validado === self::STATUS_APROVADA) {
+            return 'Viagem aprovada nao pode ser excluida: ela ja conta na agua entregue e no valor do cronograma.';
+        }
+
+        // M1 (auditoria 2026-11-05): o municipio ja atestou (confirmou ou
+        // reprovou). Excluir apagava esse ato sem trilha; a CEDEC rejeita.
+        if ($this->confirmado_em !== null) {
+            return 'Viagem ja atestada pelo municipio nao pode ser excluida. Rejeite-a na validacao.';
+        }
+
+        // Cronograma encerrado e registro fechado (mesma regra das alocacoes).
+        if ($cronogramaEncerrado) {
+            return 'Cronograma encerrado nao aceita exclusao de viagens. Rejeite-a na validacao.';
+        }
+
+        return null;
+    }
+
     /** Ainda sem decisao do municipio (nem confirmada, nem reprovada). */
     public function scopeNaoConfirmada(Builder $query): Builder
     {

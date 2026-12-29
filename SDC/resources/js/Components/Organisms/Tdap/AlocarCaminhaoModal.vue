@@ -1,11 +1,17 @@
 <template>
   <Modal :show="show" @close="$emit('close')">
     <div class="p-6">
-      <h3 class="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-1">Alocar Caminhão ao Cronograma</h3>
+      <h3 class="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-1">{{ alocacao ? 'Editar alocação' : 'Alocar Caminhão ao Cronograma' }}</h3>
       <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Cronograma <span class="font-semibold">{{ cronogramaNumero }}</span></p>
 
       <form @submit.prevent="submit" class="space-y-4">
-        <div>
+        <p v-if="erro" role="alert" class="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-900/20 dark:text-red-300">{{ erro }}</p>
+
+        <!-- O caminhao e a chave da alocacao: para trocar, remova e aloque outro. -->
+        <p v-if="alocacao" class="text-sm text-slate-700 dark:text-slate-300">
+          Caminhão <span class="font-semibold">{{ alocacao.placa }}</span> ({{ Number(alocacao.capacidade_m3).toFixed(2) }} m³)
+        </p>
+        <div v-else>
           <InputLabel for="caminhao_id" value="Caminhão *" />
           <select
             id="caminhao_id"
@@ -18,6 +24,7 @@
               {{ c.placa }} — {{ c.marca || '' }} {{ c.modelo || '' }} ({{ Number(c.capacidade_m3).toFixed(2) }} m³)
             </option>
           </select>
+          <p v-if="avisoCaminhoes" class="mt-1 text-xs" :class="situacaoCaminhoes === 'erro' ? 'text-red-600' : 'text-slate-500 dark:text-slate-400'">{{ avisoCaminhoes }}</p>
           <InputError :message="form.errors.caminhao_id" class="mt-2" />
         </div>
 
@@ -29,6 +36,7 @@
             class="mt-1 block w-full border-slate-300 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-200 focus:border-blue-500 focus:ring-blue-500 rounded-md shadow-sm"
           >
             <option :value="null">Sem comunidade — informar os valores manualmente</option>
+            <option v-if="comunidadeForaDaLista" :value="alocacao.comunidade_id">Comunidade atual (fora do cadastro ativo)</option>
             <option v-for="cm in comunidades" :key="cm.id" :value="cm.id">
               {{ cm.nome }}<template v-if="cm.pop_atendida"> ({{ cm.pop_atendida }} hab.)</template>
             </option>
@@ -76,7 +84,7 @@
         <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
           <Button type="button" variant="secondary" @click="$emit('close')">Cancelar</Button>
           <Button variant="primary" size="md" type="submit" :disabled="form.processing">
-            {{ form.processing ? 'Alocando...' : 'Alocar' }}
+            {{ form.processing ? 'Salvando...' : (alocacao ? 'Salvar' : 'Alocar') }}
           </Button>
         </div>
       </form>
@@ -99,8 +107,12 @@ const props = defineProps({
   cronogramaId:     { type: [Number, String], required: true },
   cronogramaNumero: { type: String, default: '' },
   caminhoes:        { type: Array, default: () => [] },
+  /** pronto | carregando | erro: situacao da busca de `caminhoes`. */
+  situacaoCaminhoes: { type: String, default: 'pronto' },
   jaAlocados:       { type: Array, default: () => [] },
   comunidades:      { type: Array, default: () => [] },
+  /** Alocacao em edicao (linha de cronograma.caminhoes); null = alocar novo. */
+  alocacao:         { type: Object, default: null },
   /** Consumo por habitante/dia, em litros, vindo do cronograma. */
   consumoDiario:    { type: [Number, String], default: 20 },
   /** Dias de vigencia do cronograma. */
@@ -120,6 +132,8 @@ const form = useForm({
 
 /** Override: quem marca assume os dois numeros na mao. */
 const manual = ref(false);
+/** Regra de negocio recusada pelo servidor. */
+const erro = ref('');
 
 watch(() => props.cronogramaId, (v) => { form.cronograma_id = v; });
 
@@ -128,8 +142,17 @@ const comunidadeSelecionada = computed(
 );
 
 const caminhaoSelecionado = computed(
-  () => props.caminhoes.find((c) => Number(c.id) === Number(form.caminhao_id)) ?? null,
+  () => props.alocacao ?? props.caminhoes.find((c) => Number(c.id) === Number(form.caminhao_id)) ?? null,
 );
+
+/**
+ * O acervo importado aponta para comunidades que nao estao em `comunidades` (ou
+ * estao inativas). Sem uma opcao propria o select ficaria em branco.
+ */
+const comunidadeForaDaLista = computed(() => Boolean(
+  props.alocacao?.comunidade_id
+  && !props.comunidades.some((c) => Number(c.id) === Number(props.alocacao.comunidade_id)),
+));
 
 /** Só dá para calcular com comunidade populada E caminhão escolhido. */
 const podeCalcular = computed(() => Boolean(
@@ -160,11 +183,7 @@ const calculoAtivo = computed(() => podeCalcular.value && !manual.value);
  * O piso de 1 existe porque comunidade pequena da fracao de viagem, e meia
  * viagem nao se faz: o caminhao vai ou nao vai.
  */
-function recalcular() {
-  if (!calculoAtivo.value) {
-    return;
-  }
-
+function valoresCalculados() {
   const consumo = Number(props.consumoDiario) || 0;
   const dias = Number(props.dias) || 0;
   const populacao = Number(comunidadeSelecionada.value.pop_atendida) || 0;
@@ -172,9 +191,42 @@ function recalcular() {
 
   const aguaPrevista = ((consumo * dias * populacao) / 1000).toFixed(2);
 
-  form.agua_prevista = aguaPrevista;
-  form.num_viagens = viagensNecessarias(aguaPrevista, capacidade);
+  return { aguaPrevista, viagens: viagensNecessarias(aguaPrevista, capacidade) };
 }
+
+function recalcular() {
+  if (!calculoAtivo.value) {
+    return;
+  }
+
+  const { aguaPrevista, viagens } = valoresCalculados();
+  form.agua_prevista = aguaPrevista;
+  form.num_viagens = viagens;
+}
+
+/**
+ * Ao abrir: em branco para alocar, com os valores gravados para editar. Na
+ * edicao, numero gravado diferente do calculado foi digitado a mao: abre em
+ * modo manual, senao abrir e salvar trocaria o valor contratado sem ninguem pedir.
+ */
+watch(() => props.show, (aberto) => {
+  if (!aberto) return;
+
+  const a = props.alocacao;
+  form.clearErrors();
+  erro.value = '';
+  form.caminhao_id = a?.caminhao_id ?? null;
+  form.comunidade_id = a?.comunidade_id ?? null;
+  form.agua_prevista = a ? Number(a.agua_prevista).toFixed(2) : '';
+  form.num_viagens = a?.num_viagens ?? 1;
+  form.ordem = a?.ordem ?? 0;
+
+  manual.value = false;
+  if (a && podeCalcular.value) {
+    const { aguaPrevista, viagens } = valoresCalculados();
+    manual.value = Number(aguaPrevista) !== Number(a.agua_prevista) || viagens !== Number(a.num_viagens);
+  }
+});
 
 watch([() => form.comunidade_id, () => form.caminhao_id, manual], recalcular);
 
@@ -183,12 +235,29 @@ const caminhoesDisponiveis = computed(() => {
   return props.caminhoes.filter(c => !set.has(Number(c.id)));
 });
 
+const avisoCaminhoes = computed(() => {
+  if (props.situacaoCaminhoes === 'erro') return 'Não foi possível carregar os caminhões. Feche e tente de novo.';
+  if (caminhoesDisponiveis.value.length) return '';
+  return props.situacaoCaminhoes === 'carregando'
+    ? 'Carregando caminhões...'
+    : 'Nenhum outro caminhão ativo do prestador para alocar.';
+});
+
 function submit() {
-  form.transform((dados) => ({ ...dados, num_viagens_calculado: calculoAtivo.value })).post(route('tdap.crono_caminhoes.store'), {
+  erro.value = '';
+  const [metodo, url] = props.alocacao
+    ? ['put', route('tdap.crono_caminhoes.update', props.alocacao.id)]
+    : ['post', route('tdap.crono_caminhoes.store')];
+
+  form.transform((dados) => ({ ...dados, num_viagens_calculado: calculoAtivo.value })).submit(metodo, url, {
     preserveScroll: true,
-    onSuccess: () => {
-      form.reset('caminhao_id', 'comunidade_id', 'agua_prevista', 'num_viagens', 'ordem');
-      manual.value = false;
+    onSuccess: (page) => {
+      // Regra de negocio volta como flash, que o Inertia trata como sucesso:
+      // mantem o modal aberto com o que foi digitado.
+      if (page.props.flash?.error) {
+        erro.value = page.props.flash.error;
+        return;
+      }
       emit('success');
       emit('close');
     },

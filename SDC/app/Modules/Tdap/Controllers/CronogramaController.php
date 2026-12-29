@@ -146,6 +146,7 @@ class CronogramaController extends Controller
             'canProrrogar'     => $request->user()?->can('tdap.cronogramas.prorrogar') ?? false,
             'canAlocarCaminhao' => $request->user()?->can('tdap.cronogramas.edit') ?? false,
             'canValidarViagem' => $request->user()?->can('tdap.viagens.validar') ?? false,
+            'canVerViagens'    => $request->user()?->can('tdap.viagens.view') ?? false,
             'canRegistrarViagem' => $request->user()?->can('tdap.viagens.create') ?? false,
         ]);
     }

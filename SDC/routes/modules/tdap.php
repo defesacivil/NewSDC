@@ -406,6 +406,8 @@ Route::prefix('tdap')->name('tdap.')->group(function () {
     /* CronoCaminhoes - subrota gerenciada pelo Cronograma (Fase 3) */
     Route::prefix('crono-caminhoes')->name('crono_caminhoes.')->group(function () {
         Route::middleware('can:tdap.cronogramas.edit')->group(function () {
+            Route::get('/disponiveis/{cronograma}', [CronoCaminhaoController::class, 'disponiveis'])
+                ->name('disponiveis')->whereNumber('cronograma');
             Route::post('/', [CronoCaminhaoController::class, 'store'])->name('store');
             Route::put('/{cronoCaminhao}', [CronoCaminhaoController::class, 'update'])
                 ->name('update')->whereNumber('cronoCaminhao');
@@ -416,6 +418,11 @@ Route::prefix('tdap')->name('tdap.')->group(function () {
 
     /* Viagens (Fase 3) */
     Route::prefix('viagens')->name('viagens.')->group(function () {
+        // Lista da ficha do cronograma: as viagens de um caminhao alocado.
+        Route::get('/caminhao/{cronoCaminhao}', [CronoViagemController::class, 'doCaminhao'])
+            ->middleware('can:tdap.viagens.view')
+            ->name('do_caminhao')->whereNumber('cronoCaminhao');
+
         Route::middleware('can:tdap.viagens.validar')->group(function () {
             Route::get('/pendentes', [CronoViagemController::class, 'pendentes'])->name('pendentes');
             Route::post('/{viagem}/validar', [CronoViagemController::class, 'validar'])

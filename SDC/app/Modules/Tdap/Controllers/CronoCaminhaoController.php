@@ -12,6 +12,7 @@ use App\Modules\Tdap\Requests\StoreCronoCaminhaoRequest;
 use App\Modules\Tdap\Requests\UpdateCronoCaminhaoRequest;
 use App\Modules\Tdap\Services\CronoCaminhaoService;
 use App\Modules\Tdap\Support\EscopoDeLeitura;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -20,6 +21,19 @@ class CronoCaminhaoController extends Controller
     public function __construct(
         private readonly CronoCaminhaoService $service,
     ) {}
+
+    /**
+     * Opcoes do modal "Alocar Caminhao" (JSON sob demanda).
+     *
+     * Rota propria, e nao a listagem da frota: aquela e pagina Inertia (sem o
+     * header X-Inertia devolve HTML), e paginada e exige outra permissao.
+     */
+    public function disponiveis(Cronograma $cronograma, Request $request): JsonResponse
+    {
+        EscopoDeLeitura::garantir($request->user(), $cronograma->municipio_id);
+
+        return response()->json(['data' => $this->service->caminhoesParaAlocar($cronograma)]);
+    }
 
     public function store(StoreCronoCaminhaoRequest $request): RedirectResponse
     {

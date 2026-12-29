@@ -60,6 +60,21 @@ class CronoCaminhaoService
             ->get();
     }
 
+    /**
+     * Caminhoes que podem entrar no cronograma: ativos e da empresa contratada,
+     * as mesmas regras que alocar() cobra (sem prestador, qualquer empresa).
+     *
+     * @return Collection<int, Caminhao>
+     */
+    public function caminhoesParaAlocar(Cronograma $cronograma): Collection
+    {
+        return Caminhao::query()
+            ->ativo()
+            ->when($cronograma->prestador_id !== null, fn ($q) => $q->doPrestador((int) $cronograma->prestador_id))
+            ->orderBy('placa')
+            ->get(['id', 'placa', 'marca', 'modelo', 'capacidade_m3']);
+    }
+
     public function obter(int $id): CronoCaminhao
     {
         return CronoCaminhao::query()
