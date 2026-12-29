@@ -14,6 +14,7 @@ use App\Modules\Tdap\Support\ExportadorCsv;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -146,8 +147,8 @@ class HistoricoController extends Controller
             ->when($filtros['entity_id'] ?? null, fn ($q, $id) => $q->where('entity_id', (int) $id))
             ->when($filtros['tipo_evento'] ?? null, fn ($q, $t) => $q->where('tipo_evento', (string) $t))
             ->when($filtros['user_id'] ?? null, fn ($q, $id) => $q->where('user_id', (int) $id))
-            ->when($filtros['de'] ?? null, fn ($q, $de) => $q->where('data_evento', '>=', IlluminateSupportCarbon::parse((string) $de)->startOfDay()))
-            ->when($filtros['ate'] ?? null, fn ($q, $ate) => $q->where('data_evento', '<', IlluminateSupportCarbon::parse((string) $ate)->startOfDay()->addDay()))
+            ->when($filtros['de'] ?? null, fn ($q, $de) => $q->where('data_evento', '>=', Carbon::parse((string) $de)->startOfDay()))
+            ->when($filtros['ate'] ?? null, fn ($q, $ate) => $q->where('data_evento', '<', Carbon::parse((string) $ate)->startOfDay()->addDay()))
             ->orderByDesc('data_evento')
             ->orderByDesc('id');
     }

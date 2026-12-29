@@ -7,6 +7,7 @@ namespace App\Modules\Tdap\Services;
 use App\Modules\Tdap\Models\Historico;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -70,8 +71,8 @@ class HistoricoService
             ->when($filtros['entity_id'] ?? null, fn ($q, $id) => $q->where('entity_id', (int) $id))
             ->when($filtros['tipo_evento'] ?? null, fn ($q, $t) => $q->where('tipo_evento', (string) $t))
             ->when($filtros['user_id'] ?? null, fn ($q, $id) => $q->where('user_id', (int) $id))
-            ->when($filtros['de'] ?? null, fn ($q, $de) => $q->where('data_evento', '>=', IlluminateSupportCarbon::parse((string) $de)->startOfDay()))
-            ->when($filtros['ate'] ?? null, fn ($q, $ate) => $q->where('data_evento', '<', IlluminateSupportCarbon::parse((string) $ate)->startOfDay()->addDay()))
+            ->when($filtros['de'] ?? null, fn ($q, $de) => $q->where('data_evento', '>=', Carbon::parse((string) $de)->startOfDay()))
+            ->when($filtros['ate'] ?? null, fn ($q, $ate) => $q->where('data_evento', '<', Carbon::parse((string) $ate)->startOfDay()->addDay()))
             ->orderByDesc('data_evento')
             ->orderByDesc('id')
             ->paginate($perPage)
@@ -97,8 +98,8 @@ class HistoricoService
             ->when($filtros['entity_id'] ?? null, fn ($q, $id) => $q->where('entity_id', (int) $id))
             ->when($filtros['tipo_evento'] ?? null, fn ($q, $t) => $q->where('tipo_evento', (string) $t))
             ->when($filtros['user_id'] ?? null, fn ($q, $id) => $q->where('user_id', (int) $id))
-            ->when($filtros['de'] ?? null, fn ($q, $de) => $q->where('data_evento', '>=', IlluminateSupportCarbon::parse((string) $de)->startOfDay()))
-            ->when($filtros['ate'] ?? null, fn ($q, $ate) => $q->where('data_evento', '<', IlluminateSupportCarbon::parse((string) $ate)->startOfDay()->addDay()))
+            ->when($filtros['de'] ?? null, fn ($q, $de) => $q->where('data_evento', '>=', Carbon::parse((string) $de)->startOfDay()))
+            ->when($filtros['ate'] ?? null, fn ($q, $ate) => $q->where('data_evento', '<', Carbon::parse((string) $ate)->startOfDay()->addDay()))
             ->orderByDesc('data_evento')
             ->orderByDesc('id')
             ->limit(5000)
