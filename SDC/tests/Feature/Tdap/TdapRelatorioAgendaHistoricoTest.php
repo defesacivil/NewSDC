@@ -74,6 +74,34 @@ class TdapRelatorioAgendaHistoricoTest extends TestCase
         $this->assertCount(3, $r['viagens']);
     }
 
+    public function test_relatorio_nao_mistura_volume_das_viagens_com_percentual_do_total_entregue(): void
+    {
+        // Como no legado importado: 40 m3 gravados no caminhao, 16 m3 em viagens aprovadas.
+        DB::table('tdap_crono_caminhoes')->where('cronograma_id', $this->cronogramaId)
+            ->update(['agua_prevista' => 50, 'agua_entregue' => 40]);
+
+        $dados = $this->getJson(route('tdap.cronogramas.relatorio', ['cronograma' => $this->cronogramaId, 'perspectiva' => 'cedec']))
+            ->assertOk()->json();
+        $resumo = $dados['relatorio']['resumo'];
+
+        $this->assertEquals(40.0, $resumo['m3_entregue']);
+        $this->assertEquals(80.0, $resumo['percentual_entregue']); // 40 / 50, nunca 16 / 50
+        $this->assertEquals($dados['cronograma']['volume_entregue_m3'], $resumo['m3_entregue']); // igual a ficha
+        $this->assertEquals(16.0, $resumo['m3_aprovado']);
+        $this->assertEquals(24.0, $resumo['m3_diferenca']);
+        $this->assertEquals(160.0, $resumo['valor_aprovado']); // o valor segue so das viagens
+    }
+
+    public function test_relatorio_sem_diferenca_quando_o_total_vem_das_viagens(): void
+    {
+        DB::table('tdap_crono_caminhoes')->where('cronograma_id', $this->cronogramaId)->update(['agua_entregue' => 16]);
+
+        $resumo = $this->getJson(route('tdap.cronogramas.relatorio', ['cronograma' => $this->cronogramaId, 'perspectiva' => 'prestador']))
+            ->assertOk()->json('relatorio.resumo');
+
+        $this->assertEquals(0.0, $resumo['m3_diferenca']);
+    }
+
     public function test_relatorio_prestador_nao_expoe_valor_e_copasa_nao_lista_viagens(): void
     {
         $prestador = $this->getJson(route('tdap.cronogramas.relatorio', ['cronograma' => $this->cronogramaId, 'perspectiva' => 'prestador']))
