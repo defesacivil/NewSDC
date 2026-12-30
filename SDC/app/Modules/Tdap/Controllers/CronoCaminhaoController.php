@@ -46,7 +46,7 @@ class CronoCaminhaoController extends Controller
 
             return redirect()
                 ->route('tdap.cronogramas.show', $cc->cronograma_id)
-                ->with('success', 'Caminhao alocado ao cronograma.');
+                ->with('success', 'Caminhão alocado ao cronograma.');
         } catch (\DomainException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -79,7 +79,7 @@ class CronoCaminhaoController extends Controller
 
         return redirect()
             ->route('tdap.cronogramas.show', $cronoCaminhao->cronograma_id)
-            ->with('success', 'Alocacao atualizada.');
+            ->with('success', 'Alocação atualizada.');
     }
 
     public function destroy(CronoCaminhao $cronoCaminhao, Request $request): RedirectResponse
@@ -95,7 +95,7 @@ class CronoCaminhaoController extends Controller
 
             return redirect()
                 ->route('tdap.cronogramas.show', $cronogramaId)
-                ->with('success', 'Caminhao desalocado do cronograma.');
+                ->with('success', 'Caminhão desalocado do cronograma.');
         } catch (\DomainException $e) {
             return back()->with('error', $e->getMessage());
         }

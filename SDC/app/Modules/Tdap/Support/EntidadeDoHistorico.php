@@ -31,9 +31,9 @@ final class EntidadeDoHistorico
         'cronograma'     => [Cronograma::class, 'tdap.cronogramas.show', 'Cronograma'],
         'viagem'         => [CronoViagem::class, null, 'Viagem'],
         'vistoria'       => [Vistoria::class, 'tdap.frota.vistorias.show', 'Vistoria'],
-        'crono_caminhao' => [CronoCaminhao::class, null, 'Caminhao alocado'],
+        'crono_caminhao' => [CronoCaminhao::class, null, 'Caminhão alocado'],
         'prestador'      => [Prestador::class, 'tdap.prestadores.show', 'Prestador'],
-        'caminhao'       => [Caminhao::class, 'tdap.frota.show', 'Caminhao'],
+        'caminhao'       => [Caminhao::class, 'tdap.frota.show', 'Caminhão'],
         'ata'            => [Ata::class, 'tdap.atas.show', 'Ata'],
         'lote'           => [Lote::class, 'tdap.lotes.show', 'Lote'],
     ];
@@ -93,7 +93,7 @@ final class EntidadeDoHistorico
         [, $rota, $nome] = self::TIPOS[$tipo] ?? [null, null, ucfirst(str_replace('_', ' ', $tipo))];
 
         if ($m === null) {
-            return ['rotulo' => "{$nome} (registro nao encontrado)", 'url' => null, 'excluido' => true];
+            return ['rotulo' => "{$nome} (registro não encontrado)", 'url' => null, 'excluido' => true];
         }
 
         $excluido = method_exists($m, 'trashed') && $m->trashed();

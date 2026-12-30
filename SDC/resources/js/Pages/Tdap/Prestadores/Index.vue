@@ -27,7 +27,7 @@
     </TdapPageHeader>
 
     <!-- Mesmos StatCards das demais abas do TDAP; o clique filtra pelo status. -->
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
       <StatCard title="Total" :value="estatisticas.total ?? 0" :icon="BuildingIcon" variant="info"
         clickable @click="filtrarStatus('')" />
       <StatCard title="Ativos" :value="estatisticas.ativos ?? 0" :icon="CheckCircleIcon" variant="success"
@@ -48,7 +48,7 @@
         <div class="flex items-center justify-between gap-3">
           <div class="min-w-0">
             <h3 class="truncate text-sm font-semibold text-slate-900 sm:text-base dark:text-slate-100">Prestadores</h3>
-            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Cadastro e situacao das empresas contratadas</p>
+            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Cadastro e situação das empresas contratadas</p>
           </div>
           <span class="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 dark:border-blue-500/25 dark:bg-blue-500/15 dark:text-blue-300">
             {{ prestadores.meta?.total ?? prestadores.data.length }}

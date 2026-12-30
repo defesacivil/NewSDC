@@ -39,7 +39,7 @@ class ConfirmarViagensRequest extends FormRequest
     {
         return [
             'ids.required' => 'Selecione ao menos uma viagem para confirmar.',
-            'ids.max'      => 'Confirme no maximo 200 viagens por vez.',
+            'ids.max'      => 'Confirme no máximo 200 viagens por vez.',
         ];
     }
 }

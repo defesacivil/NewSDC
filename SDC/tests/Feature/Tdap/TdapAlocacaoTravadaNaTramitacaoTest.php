@@ -126,7 +126,7 @@ class TdapAlocacaoTravadaNaTramitacaoTest extends TestCase
                 $acao();
                 $this->fail('esperava DomainException');
             } catch (\DomainException $e) {
-                $this->assertStringContainsString('nao aceita alteracao de caminhoes', $e->getMessage());
+                $this->assertStringContainsString('não aceita alteração de caminhões', $e->getMessage());
             }
         }
 
@@ -139,7 +139,7 @@ class TdapAlocacaoTravadaNaTramitacaoTest extends TestCase
         $this->fase($fase);
 
         $this->expectException(\DomainException::class);
-        $this->expectExceptionMessage('em analise ou aprovado nao pode ser excluido');
+        $this->expectExceptionMessage('em análise ou aprovado não pode ser excluído');
 
         try {
             app(CronogramaService::class)->deletar($this->cronogramaId);

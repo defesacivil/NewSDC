@@ -126,7 +126,7 @@ function adicionar(arquivos) {
       || (!arquivo.type && /\.(jpe?g|png|webp|heic|heif)$/i.test(arquivo.name));
 
     if (!tipoOk) {
-      recusados.push(`${arquivo.name}: formato nao aceito`);
+      recusados.push(`${arquivo.name}: formato não aceito`);
 
       continue;
     }

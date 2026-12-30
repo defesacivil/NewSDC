@@ -171,7 +171,7 @@ class CronoViagemController extends Controller
                 ? redirect()->route('tdap.cronogramas.show', $cronogramaId)
                 : back();
 
-            return $redirect->with('success', 'Viagem registrada. Aguardando validacao.');
+            return $redirect->with('success', 'Viagem registrada. Aguardando validação.');
         } catch (ViagemForaDoLimiteException $e) {
             // Erro no campo, e nao flash: o modal de registro so fecha em
             // sucesso, e o aviso solto sumia junto com ele.

@@ -56,10 +56,11 @@
 
     <div class="bg-white dark:bg-slate-900/40 rounded-xl border border-slate-200 dark:border-slate-700/40 overflow-hidden">
       <ResponsiveTable
+        class="md:overflow-x-auto"
       :items="historicos.data"
       :mobile-fields="CAMPOS_MOBILE"
       :get-item-title="(h) => fmtDateTime(h.data_evento)"
-      empty-message="Nenhum historico encontrado"
+      empty-message="Nenhum histórico encontrado"
     >
       <template #table>
         <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-700 text-sm">
@@ -142,7 +143,7 @@
 
     <ExportCsvModal
       :show="showExportModal"
-      module-name="Historicos"
+      module-name="Históricos"
       @close="closeExportModal"
       @export="onExport"
     />

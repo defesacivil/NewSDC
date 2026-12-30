@@ -87,7 +87,7 @@ class CronoCaminhaoService
     private function garantirEditavel(?Cronograma $cronograma): void
     {
         if ($cronograma?->tramitacao_travada) {
-            throw new \DomainException('Cronograma em analise ou aprovado nao aceita alteracao de caminhoes. Devolva-o para a elaboracao no Acompanhamento.');
+            throw new \DomainException('Cronograma em análise ou aprovado não aceita alteração de caminhões. Devolva-o para a elaboração no Acompanhamento.');
         }
     }
 
@@ -112,13 +112,13 @@ class CronoCaminhaoService
             $cronograma = $this->travarCronograma($dto->cronograma_id);
 
             if ($cronograma->encerrado_em) {
-                throw new \DomainException('Cronograma encerrado nao aceita novos caminhoes.');
+                throw new \DomainException('Cronograma encerrado não aceita novos caminhões.');
             }
             $this->garantirEditavel($cronograma);
 
             $caminhao = Caminhao::findOrFail($dto->caminhao_id);
             if (! $caminhao->ativo) {
-                throw new \DomainException("Caminhao {$caminhao->placa} esta inativo.");
+                throw new \DomainException("Caminhão {$caminhao->placa} está inativo.");
             }
 
             /*
@@ -140,7 +140,7 @@ class CronoCaminhaoService
                 $caminhao->loadMissing('prestador:id,nome');
 
                 throw new \DomainException(sprintf(
-                    'Caminhao %s pertence a %s, mas o cronograma e de %s. Aloque um caminhao da empresa contratada.',
+                    'Caminhão %s pertence a %s, mas o cronograma é de %s. Aloque um caminhão da empresa contratada.',
                     $caminhao->placa,
                     $caminhao->prestador?->nome ?? "prestador id={$caminhao->prestador_id}",
                     $cronograma->prestador?->nome ?? "prestador id={$cronograma->prestador_id}",
@@ -169,7 +169,7 @@ class CronoCaminhaoService
                 ->exists();
 
             if ($jaAlocado) {
-                throw new \DomainException("Caminhao {$caminhao->placa} ja alocado neste cronograma.");
+                throw new \DomainException("Caminhão {$caminhao->placa} já alocado neste cronograma.");
             }
 
             return CronoCaminhao::create([
@@ -193,7 +193,7 @@ class CronoCaminhaoService
             // Sem ele era possivel remexer em agua_prevista depois do
             // encerramento e desalinhar o volume contratado do que foi pago.
             if ($cc->cronograma?->encerrado_em) {
-                throw new \DomainException('Cronograma encerrado nao aceita alteracao de alocacao.');
+                throw new \DomainException('Cronograma encerrado não aceita alteração de alocação.');
             }
             $this->garantirEditavel($cc->cronograma);
 
@@ -220,13 +220,13 @@ class CronoCaminhaoService
             // Mesmo guard de alocar()/atualizar(): cronograma encerrado e
             // registro fechado, e a frota dele nao muda mais.
             if ($cc->cronograma->encerrado_em) {
-                throw new \DomainException('Cronograma encerrado nao aceita remocao de caminhoes.');
+                throw new \DomainException('Cronograma encerrado não aceita remoção de caminhões.');
             }
 
             $cc->loadCount('viagens');
             if ($cc->viagens_count > 0) {
                 throw new \DomainException(
-                    "Este caminhao tem {$cc->viagens_count} viagem(ns) registrada(s). Remova-as antes."
+                    "Este caminhão tem {$cc->viagens_count} viagem(ns) registrada(s). Remova-as antes."
                 );
             }
 

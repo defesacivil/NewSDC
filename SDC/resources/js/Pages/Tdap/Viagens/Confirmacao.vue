@@ -20,7 +20,7 @@
 
     <!-- Cards no mesmo padrao das demais abas: o que espera decisao, o que
          esta fora do limite e o volume da selecao atual. -->
-    <div v-if="!semMunicipio" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div v-if="!semMunicipio" class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
       <StatCard title="Aguardando decisão" :value="viagens.meta?.total ?? viagens.data.length" :icon="ClockIcon" variant="info" />
       <StatCard title="Liberadas (nesta página)" :value="selecionaveis.length" :icon="CheckIcon" variant="success" />
       <StatCard title="Fora do limite (nesta página)" :value="viagens.data.length - selecionaveis.length" :icon="XMarkIcon" variant="danger" />
@@ -70,6 +70,7 @@
 
     <div class="bg-white dark:bg-slate-900/40 rounded-xl border border-slate-200 dark:border-slate-700/40 overflow-hidden">
       <ResponsiveTable
+        class="md:overflow-x-auto"
         :items="viagens.data"
         :mobile-fields="CAMPOS_MOBILE"
         :get-item-title="(v) => v.cronograma_numero"

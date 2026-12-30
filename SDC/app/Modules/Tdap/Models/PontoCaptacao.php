@@ -53,8 +53,8 @@ class PontoCaptacao extends Model
         2 => 'COPANOR',
         3 => 'BARRAGEM',
         4 => 'SAAE/DMAE',
-        5 => 'POCO ARTESIANO PUBLICO',
-        6 => 'POCO ARTESIANO PARTICULAR',
+        5 => 'POÇO ARTESIANO PÚBLICO',
+        6 => 'POÇO ARTESIANO PARTICULAR',
     ];
 
     public function municipio(): BelongsTo

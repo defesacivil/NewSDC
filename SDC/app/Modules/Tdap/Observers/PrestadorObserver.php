@@ -91,7 +91,7 @@ class PrestadorObserver
         $this->historicoService->registrar(
             tipoEvento: 'prestador.excluido',
             entity: $prestador,
-            obs: "Prestador {$prestador->nome} excluido.",
+            obs: "Prestador {$prestador->nome} excluído.",
             payload: ['cnpj' => $prestador->cnpj, 'nome' => $prestador->nome],
         );
     }

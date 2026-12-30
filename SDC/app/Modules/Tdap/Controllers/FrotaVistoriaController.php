@@ -356,6 +356,6 @@ class FrotaVistoriaController extends Controller
 
         return redirect()
             ->route('tdap.frota.vistorias.index')
-            ->with('success', 'Vistoria excluida.');
+            ->with('success', 'Vistoria excluída.');
     }
 }

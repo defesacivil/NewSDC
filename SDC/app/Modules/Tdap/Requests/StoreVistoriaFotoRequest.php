@@ -37,8 +37,8 @@ class StoreVistoriaFotoRequest extends FormRequest
      */
     public const MENSAGENS_DO_ARQUIVO = [
         'fotos.*.mimes' => 'Envie imagens JPG, PNG, WEBP ou HEIC.',
-        'fotos.*.max'   => 'Cada foto deve ter no maximo 15 MB.',
-        'fotos.max'     => 'Envie no maximo 10 fotos por vez.',
+        'fotos.*.max'   => 'Cada foto deve ter no máximo 15 MB.',
+        'fotos.max'     => 'Envie no máximo 10 fotos por vez.',
     ];
 
     public function authorize(): bool

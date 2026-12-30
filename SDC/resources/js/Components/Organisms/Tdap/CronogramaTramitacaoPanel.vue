@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-6">
+  <div class="painel-tramitacao space-y-6">
     <div v-if="carregando && !detalhe" class="text-center py-10 modal-serie-apoio">Carregando acompanhamento...</div>
     <div v-else-if="erro" class="text-center py-10 text-red-600">{{ erro }}</div>
 
@@ -21,22 +21,25 @@
           </div>
         </div>
 
-        <ol class="grid grid-cols-5 gap-2">
-          <li v-for="f in detalhe.fases" :key="f.value" class="flex flex-col items-center text-center gap-1">
+        <!-- Lista na lateral da ficha, cinco colunas na janela larga (ver o CSS). -->
+        <ol class="etapas">
+          <li v-for="f in detalhe.fases" :key="f.value" class="etapa">
             <span
-              class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold"
+              class="w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-xs font-semibold"
               :class="classeDoPasso(f)"
             >
               <CheckIcon v-if="f.ordem < detalhe.fase.ordem || concluido" class="w-4 h-4" />
               <template v-else>{{ f.ordem }}</template>
             </span>
-            <span class="text-xs font-medium modal-serie-titulo leading-tight">{{ f.label }}</span>
-            <span class="text-[11px] modal-serie-apoio leading-tight">{{ f.responsavel }}</span>
+            <span class="min-w-0">
+              <span class="block text-xs font-medium modal-serie-titulo leading-tight">{{ f.label }}</span>
+              <span class="mt-0.5 block text-[11px] modal-serie-apoio leading-tight">{{ f.responsavel }}</span>
+            </span>
           </li>
         </ol>
 
-        <div v-if="!concluido" class="inline-flex items-center gap-2 modal-serie-pilula px-3 py-1 rounded-full text-xs">
-          <UsersIcon class="w-4 h-4 modal-serie-apoio" />
+        <div v-if="!concluido" class="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-0.5 modal-serie-pilula px-3 py-1 rounded-2xl text-xs">
+          <UsersIcon class="w-4 h-4 shrink-0 modal-serie-apoio" />
           <span class="modal-serie-apoio">Responsável agora:</span>
           <span class="modal-serie-valor">{{ detalhe.fase.responsavel }}</span>
         </div>
@@ -322,3 +325,38 @@ function fmtDataHora(iso) {
   return iso ? new Date(iso).toLocaleString('pt-BR') : '';
 }
 </script>
+
+<style scoped>
+/*
+ * O painel vive em dois lugares: na lateral da ficha (~250px) e numa janela
+ * larga. Quem decide o desenho e a largura do PAINEL, nao a da tela: cinco
+ * colunas na lateral sobrepunham os nomes das etapas.
+ */
+.painel-tramitacao {
+  container-type: inline-size;
+}
+
+.etapas {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.etapa {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@container (min-width: 34rem) {
+  .etapas {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .etapa {
+    flex-direction: column;
+    gap: 0.25rem;
+    text-align: center;
+  }
+}
+</style>

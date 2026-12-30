@@ -8,7 +8,7 @@
     />
 
     <!-- Cards clicáveis: cada um é um recorte da própria fila. -->
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
       <StatCard
         title="Pendentes"
         :value="estatisticas.pendentes"
@@ -68,6 +68,7 @@
 
     <div class="bg-white dark:bg-slate-900/40 rounded-xl border border-slate-200 dark:border-slate-700/40 overflow-hidden">
       <ResponsiveTable
+        class="md:overflow-x-auto"
         :items="viagens.data"
         :mobile-fields="CAMPOS_MOBILE"
         :get-item-title="(v) => `${v.cronograma_numero} — ${v.municipio_nome ?? 'sem município'}`"

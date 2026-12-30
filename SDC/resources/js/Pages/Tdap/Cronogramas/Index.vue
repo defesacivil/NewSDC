@@ -20,7 +20,7 @@
       </template>
     </PageHeader>
 
-    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
       <StatCard title="Total" :value="estatisticas.total ?? 0" :icon="ClipboardDocumentListIcon" variant="info" clickable @click="filtrarPorEstado('')" />
       <StatCard title="Em execução" :value="estatisticas.ativos ?? 0" :icon="CheckCircleIcon" variant="success" clickable @click="filtrarPorEstado('em_execucao')" />
       <StatCard title="Em tramitação" :value="estatisticas.rascunhos ?? 0" :icon="DocumentTextIcon" variant="warning" clickable @click="filtrarPorEstado('rascunho')" />
@@ -64,6 +64,7 @@
 
     <div class="bg-white dark:bg-slate-900/40 rounded-xl border border-slate-200 dark:border-slate-700/40 overflow-hidden">
       <ResponsiveTable
+        class="md:overflow-x-auto"
       :items="cronogramas.data"
       :mobile-fields="CAMPOS_MOBILE"
       :get-item-title="(c) => c.numero"
@@ -291,7 +292,7 @@
       :is-open="showDeleteConfirm"
       title="Excluir Cronograma"
       :message="`Tem certeza que deseja excluir o cronograma ${cronogramaToDelete?.numero ?? ''}?`"
-      description="Esta acao ira marcar o cronograma como excluido. Os dados serao preservados para auditoria."
+      description="Esta ação irá marcar o cronograma como excluído. Os dados serão preservados para auditoria."
       variant="danger"
       confirm-text="Excluir"
       cancel-text="Cancelar"
@@ -304,7 +305,7 @@
       :is-open="showArchiveConfirm"
       :title="cronogramaToArchive?.arquivado ? 'Desarquivar Cronograma' : 'Arquivar Cronograma'"
       :message="`Deseja ${cronogramaToArchive?.arquivado ? 'desarquivar' : 'arquivar'} o cronograma ${cronogramaToArchive?.numero ?? ''}?`"
-      description="Arquivar nao exclui o cronograma: ele apenas sai da listagem padrao e pode ser restaurado a qualquer momento."
+      description="Arquivar não exclui o cronograma: ele apenas sai da listagem padrão e pode ser restaurado a qualquer momento."
       :variant="cronogramaToArchive?.arquivado ? 'info' : 'warning'"
       :confirm-text="cronogramaToArchive?.arquivado ? 'Desarquivar' : 'Arquivar'"
       cancel-text="Cancelar"

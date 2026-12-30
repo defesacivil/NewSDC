@@ -32,7 +32,7 @@ class EnviarEmailCronogramaListener extends IdempotentListener
 
         $cronograma = Cronograma::with(['prestador', 'municipio', 'ata', 'lote'])->find($cronogramaId);
         if (! $cronograma) {
-            Log::warning('Cronograma nao encontrado ao enviar email', [
+            Log::warning('Cronograma não encontrado ao enviar email', [
                 'cronograma_id' => $cronogramaId,
                 'event_id'      => $event->eventId,
             ]);

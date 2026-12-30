@@ -180,7 +180,7 @@ class TdapFechamentoVigenciaVolumeTest extends TestCase
         $this->cronograma(['dt_final' => now()->subDays(2)->toDateString()]);
 
         $this->expectException(ViagemForaDoLimiteException::class);
-        $this->expectExceptionMessage('ultrapassa a vigencia');
+        $this->expectExceptionMessage('ultrapassa a vigência');
 
         $this->registrar(now()->subDay()->setTime(9, 0)->toDateTimeString());
     }
@@ -291,7 +291,7 @@ class TdapFechamentoVigenciaVolumeTest extends TestCase
         $viagem = $this->registrar(now()->subDay()->toDateTimeString());
         app(CronoViagemService::class)->confirmarEmLote($this->compdec($this->municipioId), [$viagem->id]);
 
-        $this->esperaDominio(fn () => app(CronoViagemService::class)->remover($viagem->id), 'atestada pelo municipio');
+        $this->esperaDominio(fn () => app(CronoViagemService::class)->remover($viagem->id), 'atestada pelo município');
         $this->assertNotNull(CronoViagem::find($viagem->id));
     }
 
@@ -316,7 +316,7 @@ class TdapFechamentoVigenciaVolumeTest extends TestCase
     {
         $viagem = app(CronoViagemService::class)->validar($this->registrar(now()->subDay()->toDateTimeString())->id, true);
 
-        $resultado = app(CronoViagemService::class)->reprovarEmLote($this->compdec($this->municipioId), [$viagem->id], 'nao chegou');
+        $resultado = app(CronoViagemService::class)->reprovarEmLote($this->compdec($this->municipioId), [$viagem->id], 'não chegou');
 
         $this->assertSame(0, $resultado['reprovadas']);
         $this->assertNull($viagem->fresh()->confirmado_em);
@@ -331,7 +331,7 @@ class TdapFechamentoVigenciaVolumeTest extends TestCase
 
         $motivo = app(CronogramaService::class)->pendenciaParaAtivar(Cronograma::findOrFail($this->cronogramaId));
 
-        $this->assertStringContainsString("Caminhao {$placa} nao pertence a empresa", (string) $motivo);
+        $this->assertStringContainsString("Caminhão {$placa} não pertence à empresa", (string) $motivo);
     }
 
     public function test_b2_cronograma_com_vigencia_vencida_nao_ativa(): void
@@ -341,7 +341,7 @@ class TdapFechamentoVigenciaVolumeTest extends TestCase
         [$pode, $motivo] = app(CronogramaService::class)->podeAtivar(Cronograma::findOrFail($this->cronogramaId));
 
         $this->assertFalse($pode);
-        $this->assertStringContainsString('vigencia encerrada', (string) $motivo);
+        $this->assertStringContainsString('vigência encerrada', (string) $motivo);
     }
 
     public function test_b2_prorrogado_ainda_vigente_nao_e_barrado_pela_data(): void
@@ -350,7 +350,7 @@ class TdapFechamentoVigenciaVolumeTest extends TestCase
 
         [, $motivo] = app(CronogramaService::class)->podeAtivar(Cronograma::findOrFail($this->cronogramaId));
 
-        $this->assertStringNotContainsString('vigencia encerrada', (string) $motivo);
+        $this->assertStringNotContainsString('vigência encerrada', (string) $motivo);
     }
 
     public function test_api_bi_sem_permissao_e_403(): void

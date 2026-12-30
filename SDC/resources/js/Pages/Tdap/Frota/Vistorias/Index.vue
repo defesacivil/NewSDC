@@ -24,7 +24,7 @@
       </template>
     </PageHeader>
 
-    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
       <StatCard title="Total" :value="estatisticas.total ?? 0" :icon="ClipboardDocumentListIcon" variant="info"
         clickable @click="filtrarRapido({})" />
       <StatCard title="Aprovadas" :value="estatisticas.aprovadas ?? 0" :icon="CheckBadgeIcon" variant="success"
@@ -71,6 +71,7 @@
 
     <div class="bg-white dark:bg-slate-900/40 rounded-xl border border-slate-200 dark:border-slate-700/40 overflow-hidden">
       <ResponsiveTable
+        class="md:overflow-x-auto"
       :items="vistorias.data"
       :mobile-fields="CAMPOS_MOBILE"
       :get-item-title="(v) => fmtDate(v.data)"

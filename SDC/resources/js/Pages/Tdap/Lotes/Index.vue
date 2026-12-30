@@ -20,7 +20,7 @@
       </template>
     </PageHeader>
 
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
       <StatCard title="Total" :value="estatisticas.total ?? 0" :icon="DocumentIcon" variant="info" clickable @click="filtrarPorAtivo('')" />
       <StatCard title="Ativos" :value="estatisticas.ativos ?? 0" :icon="CheckCircleIcon" variant="success" clickable @click="filtrarPorAtivo('1')" />
       <StatCard title="Volume contratado (m³)" :value="Number(estatisticas.volume_total_m3 || 0).toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2})" :icon="CubeIcon" variant="info" :format-number="false" />
@@ -70,6 +70,7 @@
 
     <div class="bg-white dark:bg-slate-900/40 rounded-xl border border-slate-200 dark:border-slate-700/40 overflow-hidden">
       <ResponsiveTable
+        class="md:overflow-x-auto"
       :items="lotes.data"
       :mobile-fields="CAMPOS_MOBILE"
       :get-item-title="(l) => l.numero"

@@ -226,10 +226,10 @@ class CronogramaService
             // Os pontos (sincronizarPontos) gravam nesta mesma transacao.
             $cronograma = Cronograma::query()->lockForUpdate()->findOrFail($id);
             if ($cronograma->ativo) {
-                throw new \DomainException('Cronograma ativo nao pode ter cabecalho editado. Encerre ou crie novo.');
+                throw new \DomainException('Cronograma ativo não pode ter cabeçalho editado. Encerre ou crie novo.');
             }
             if ($cronograma->tramitacao_travada) {
-                throw new \DomainException('Cronograma em analise ou aprovado nao pode ser editado. Devolva-o para a elaboracao no Acompanhamento.');
+                throw new \DomainException('Cronograma em análise ou aprovado não pode ser editado. Devolva-o para a elaboração no Acompanhamento.');
             }
 
             // Trocar a empresa (ou o lote, que traz a empresa e o preco do m3)
@@ -240,7 +240,7 @@ class CronogramaService
             $trocaContrato = ($cronograma->prestador_id !== null && (int) $cronograma->prestador_id !== $dto->prestador_id)
                 || ($cronograma->lote_id !== null && (int) $cronograma->lote_id !== $dto->lote_id);
             if ($trocaContrato && $cronograma->caminhoes()->exists()) {
-                throw new \DomainException('Cronograma com caminhao alocado nao pode trocar de prestador ou de lote. Remova os caminhoes antes.');
+                throw new \DomainException('Cronograma com caminhão alocado não pode trocar de prestador ou de lote. Remova os caminhões antes.');
             }
 
             $cronograma->update($dto->toArray());
@@ -250,7 +250,7 @@ class CronogramaService
                 $this->historico->registrar(
                     'cronograma.pontos_alterados',
                     $cronograma,
-                    'Pontos de captacao alterados.',
+                    'Pontos de captação alterados.',
                     ['incluidos' => $mudancas['attached'], 'removidos' => $mudancas['detached']],
                 );
             }
@@ -291,22 +291,22 @@ class CronogramaService
         return DB::transaction(function () use ($id): bool {
             $cronograma = Cronograma::query()->lockForUpdate()->findOrFail($id);
             if ($cronograma->ativo) {
-                throw new \DomainException('Cronograma ativo nao pode ser excluido. Encerre antes.');
+                throw new \DomainException('Cronograma ativo não pode ser excluído. Encerre antes.');
             }
 
             if ($cronograma->tramitacao_travada) {
-                throw new \DomainException('Cronograma em analise ou aprovado nao pode ser excluido. Devolva-o para a elaboracao no Acompanhamento.');
+                throw new \DomainException('Cronograma em análise ou aprovado não pode ser excluído. Devolva-o para a elaboração no Acompanhamento.');
             }
 
             // Excluir tirava a agua ja aprovada dos totais: as viagens ficam na
             // tabela, mas toda contagem passa pelo cronograma (CronoViagem::vinculada).
             // Arquivar esconde sem apagar a execucao.
             if ($cronograma->encerrado_em) {
-                throw new \DomainException('Cronograma encerrado e registro historico. Arquive em vez de excluir.');
+                throw new \DomainException('Cronograma encerrado é registro histórico. Arquive em vez de excluir.');
             }
 
             if ($cronograma->viagens()->where('validado', CronoViagem::STATUS_APROVADA)->exists()) {
-                throw new \DomainException('Cronograma com viagem aprovada nao pode ser excluido. Arquive em vez de excluir.');
+                throw new \DomainException('Cronograma com viagem aprovada não pode ser excluído. Arquive em vez de excluir.');
             }
 
             return (bool) $cronograma->delete();
@@ -327,7 +327,7 @@ class CronogramaService
             // Ativo em execucao some da listagem e do painel quando arquivado,
             // mas segue recebendo viagens. Encerre antes.
             if ($cronograma->ativo && $cronograma->encerrado_em === null) {
-                throw new \DomainException('Cronograma ativo nao pode ser arquivado. Encerre-o antes.');
+                throw new \DomainException('Cronograma ativo não pode ser arquivado. Encerre-o antes.');
             }
 
             if (! $cronograma->arquivado_em) {
@@ -363,31 +363,31 @@ class CronogramaService
     public function podeAtivar(Cronograma $cronograma): array
     {
         if ($cronograma->ativo) {
-            return [false, 'Cronograma ja esta ativo.'];
+            return [false, 'Cronograma já está ativo.'];
         }
 
         if ($cronograma->encerrado_em) {
-            return [false, 'Cronograma encerrado nao pode ser reativado.'];
+            return [false, 'Cronograma encerrado não pode ser reativado.'];
         }
 
         // Arquivado esta fora de circulacao: so a tramitacao bloqueava, e a
         // ficha ativava mesmo assim.
         if ($cronograma->arquivado_em !== null) {
-            return [false, 'Cronograma arquivado nao pode ser ativado. Desarquive antes.'];
+            return [false, 'Cronograma arquivado não pode ser ativado. Desarquive antes.'];
         }
 
         // B2 (auditoria 2026-11-05): ativar com a vigencia ja vencida gerava
         // um cronograma que nao aceita nenhuma viagem atual e ainda bloqueava
         // outro do municipio (regra de 1 ativo por municipio). Prorrogue antes.
         if ($cronograma->dt_final_efetiva !== null && $cronograma->dt_final_efetiva->copy()->startOfDay()->lt(today())) {
-            return [false, 'Cronograma com vigencia encerrada em '.$cronograma->dt_final_efetiva->format('d/m/Y')
-                .' nao pode ser ativado. Prorrogue ou ajuste as datas antes.'];
+            return [false, 'Cronograma com vigência encerrada em '.$cronograma->dt_final_efetiva->format('d/m/Y')
+                .' não pode ser ativado. Prorrogue ou ajuste as datas antes.'];
         }
 
         // Acompanhamento: a ativacao e o ultimo passo da tramitacao. Sem esta
         // guarda o botao "Ativar" da ficha pularia a analise da CEDEC.
         if (config('tdap.cronogramas.exige_tramite', true) && $cronograma->fase_tramite !== FaseCronograma::Aprovado) {
-            return [false, 'Cronograma precisa ser aprovado na analise da CEDEC antes da ativacao (fase atual: '
+            return [false, 'Cronograma precisa ser aprovado na análise da CEDEC antes da ativação (fase atual: '
                 .$cronograma->fase_tramite->label().').'];
         }
 
@@ -416,12 +416,12 @@ class CronogramaService
             ->whereNull('encerrado_em')
             ->value('numero');
         if ($outroAtivo !== null) {
-            return "O municipio ja tem o cronograma {$outroAtivo} em execucao. Encerre-o antes de ativar outro.";
+            return "O município já tem o cronograma {$outroAtivo} em execução. Encerre-o antes de ativar outro.";
         }
 
         $cronograma->loadCount('caminhoes');
         if ((int) $cronograma->caminhoes_count === 0) {
-            return 'Cronograma exige ao menos 1 caminhao alocado.';
+            return 'Cronograma exige ao menos 1 caminhão alocado.';
         }
 
         // Mesma regra de CronoCaminhaoService::alocar, conferida de novo aqui:
@@ -440,7 +440,7 @@ class CronogramaService
                 ->first();
 
             if ($deOutraEmpresa !== null) {
-                return "Caminhao {$deOutraEmpresa->caminhao->placa} nao pertence a empresa contratada no cronograma. Remova-o antes de ativar.";
+                return "Caminhão {$deOutraEmpresa->caminhao->placa} não pertence à empresa contratada no cronograma. Remova-o antes de ativar.";
             }
         }
 
@@ -454,7 +454,7 @@ class CronogramaService
         if ($this->politicaPontos->exigePmda()) {
             $pontoIds = $cronograma->pontosCaptacao()->pluck('pip_pmda_ponto.id')->map(fn ($id) => (int) $id)->all();
             foreach ($this->politicaPontos->recusas((int) $cronograma->municipio_id, $pontoIds) as $recusa) {
-                return $recusa.' Ajuste os pontos de captacao antes de ativar.';
+                return $recusa.' Ajuste os pontos de captação antes de ativar.';
             }
         }
 
@@ -472,20 +472,20 @@ class CronogramaService
         $vistoria = $caminhao?->ultimaVistoriaAprovada;
 
         if ($vistoria === null) {
-            return "Caminhao {$placa} nao tem vistoria aprovada. Registre/aprove vistoria antes.";
+            return "Caminhão {$placa} não tem vistoria aprovada. Registre/aprove vistoria antes.";
         }
 
         // Cronograma sem data final: nao ha periodo a cobrir, vigente hoje basta.
         if ($dataLimite === null) {
             return $vistoria->esta_vigente
                 ? null
-                : "Caminhao {$placa} nao tem vistoria aprovada vigente ("
+                : "Caminhão {$placa} não tem vistoria aprovada vigente ("
                     .Vistoria::VIGENCIA_MESES.' meses). Registre/aprove vistoria antes.';
         }
 
         if (! $vistoria->cobre($dataLimite)) {
             return sprintf(
-                'Caminhao %s tem vistoria valida ate %s, mas o periodo vai ate %s. Renove a vistoria antes.',
+                'Caminhão %s tem vistoria válida até %s, mas o período vai até %s. Renove a vistoria antes.',
                 $placa,
                 $vistoria->valido_ate?->format('d/m/Y') ?? 'data desconhecida',
                 $dataLimite->format('d/m/Y'),
@@ -544,7 +544,7 @@ class CronogramaService
 
             [$ok, $erro] = $this->podeAtivar($cronograma);
             if (! $ok) {
-                throw new \DomainException($erro ?? 'Cronograma nao pode ser ativado.');
+                throw new \DomainException($erro ?? 'Cronograma não pode ser ativado.');
             }
 
             $cronograma->ativo = true;
@@ -667,14 +667,14 @@ class CronogramaService
                 throw new \DomainException('Apenas cronogramas ativos podem ser prorrogados.');
             }
             if ($cronograma->encerrado_em) {
-                throw new \DomainException('Cronograma encerrado nao pode ser prorrogado.');
+                throw new \DomainException('Cronograma encerrado não pode ser prorrogado.');
             }
 
             $inicioProrrogacao = Carbon::parse($dtInicio)->startOfDay();
             $finalProrrogacao = Carbon::parse($dtFinal)->startOfDay();
 
             if ($finalProrrogacao->lt($inicioProrrogacao)) {
-                throw new \DomainException('A data final da prorrogacao nao pode ser anterior a inicial.');
+                throw new \DomainException('A data final da prorrogação não pode ser anterior à inicial.');
             }
 
             /*
@@ -692,7 +692,7 @@ class CronogramaService
 
                 if (! $inicioProrrogacao->equalTo($diaSeguinte)) {
                     throw new \DomainException(sprintf(
-                        'A prorrogacao deve comecar no dia seguinte ao fim da vigencia atual (%s), ou seja, em %s.',
+                        'A prorrogação deve começar no dia seguinte ao fim da vigência atual (%s), ou seja, em %s.',
                         $fimAtual->format('d/m/Y'),
                         $diaSeguinte->format('d/m/Y'),
                     ));
@@ -700,7 +700,7 @@ class CronogramaService
 
                 if (! $finalProrrogacao->gt($fimAtual)) {
                     throw new \DomainException(
-                        'A data final da prorrogacao deve ser posterior ao fim da vigencia atual ('.$fimAtual->format('d/m/Y').').'
+                        'A data final da prorrogação deve ser posterior ao fim da vigência atual ('.$fimAtual->format('d/m/Y').').'
                     );
                 }
             }
@@ -724,7 +724,7 @@ class CronogramaService
                 'dt_inicio_prorrogacao' => $cronograma->dt_inicio_prorrogacao ?? $dtInicio,
                 'dt_final_prorrogacao'  => $dtFinal,
                 'justificativa'         => $justificativa
-                    ? trim(($cronograma->justificativa ?? '') . "\n[PRORROGACAO] " . $justificativa)
+                    ? trim(($cronograma->justificativa ?? '') . "\n[PRORROGAÇÃO] " . $justificativa)
                     : $cronograma->justificativa,
             ]);
 

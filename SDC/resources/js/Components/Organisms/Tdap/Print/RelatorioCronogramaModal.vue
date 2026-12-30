@@ -21,9 +21,9 @@ const props = defineProps({
 defineEmits(['close']);
 
 const PERSPECTIVAS = [
-  { valor: 'cedec', rotulo: 'CEDEC', titulo: 'RELATORIO GERENCIAL - CEDEC-MG' },
-  { valor: 'prestador', rotulo: 'Prestador / COMPDEC', titulo: 'RELATORIO DE ATESTO - PRESTADOR / COMPDEC' },
-  { valor: 'copasa', rotulo: 'COPASA', titulo: 'RELATORIO DE CAPTACAO - COPASA' },
+  { valor: 'cedec', rotulo: 'CEDEC', titulo: 'RELATÓRIO GERENCIAL - CEDEC-MG' },
+  { valor: 'prestador', rotulo: 'Prestador / COMPDEC', titulo: 'RELATÓRIO DE ATESTO - PRESTADOR / COMPDEC' },
+  { valor: 'copasa', rotulo: 'COPASA', titulo: 'RELATÓRIO DE CAPTAÇÃO - COPASA' },
 ];
 
 const { show: toast } = useToast();
@@ -36,7 +36,7 @@ const r = computed(() => dados.value?.relatorio ?? { resumo: {}, diario: [], via
 const pontos = computed(() => dados.value?.pontos_captacao ?? []);
 const caminhoes = computed(() => c.value.caminhoes ?? []);
 const atual = computed(() => PERSPECTIVAS.find((p) => p.valor === r.value.perspectiva) ?? PERSPECTIVAS[0]);
-const documentTitle = computed(() => `Relatorio TDAP ${atual.value.rotulo} - ${c.value.numero ?? ''}`);
+const documentTitle = computed(() => `Relatório TDAP ${atual.value.rotulo} - ${c.value.numero ?? ''}`);
 const municipio = computed(() => (c.value.municipio ? [c.value.municipio.nome, c.value.municipio.uf].filter(Boolean).join(' / ') : '—'));
 
 const STATUS = { aprovada: 'Aprovada', rejeitada: 'Rejeitada', pendente: 'Pendente' };
@@ -119,15 +119,15 @@ function dash(v) {
         />
 
         <div class="card-body p-0">
-          <PrintSection titulo="IDENTIFICACAO">
+          <PrintSection titulo="IDENTIFICAÇÃO">
             <table class="bos-table">
               <tr>
-                <td class="field-label" width="20%">MUNICIPIO</td>
+                <td class="field-label" width="20%">MUNICÍPIO</td>
                 <td class="field-value" width="30%">{{ municipio }}</td>
-                <td class="field-label" width="20%">VIGENCIA</td>
+                <td class="field-label" width="20%">VIGÊNCIA</td>
                 <td class="field-value" width="30%">
                   {{ periodo(c.dt_inicio, c.dt_final) }}
-                  <template v-if="c.dt_inicio_prorrogacao"><br>Prorrogacao: {{ periodo(c.dt_inicio_prorrogacao, c.dt_final_prorrogacao) }}</template>
+                  <template v-if="c.dt_inicio_prorrogacao"><br>Prorrogação: {{ periodo(c.dt_inicio_prorrogacao, c.dt_final_prorrogacao) }}</template>
                 </td>
               </tr>
               <tr>
@@ -139,14 +139,14 @@ function dash(v) {
               <tr>
                 <td class="field-label">ATA / LOTE</td>
                 <td class="field-value">{{ dash(c.ata?.numero) }} / {{ dash(c.lote?.numero) }}</td>
-                <td class="field-label">SITUACAO</td>
+                <td class="field-label">SITUAÇÃO</td>
                 <td class="field-value">{{ dash((c.estado ?? '').toUpperCase()) }}</td>
               </tr>
             </table>
           </PrintSection>
 
           <!-- CEDEC: execucao e financeiro -->
-          <PrintSection v-if="r.perspectiva === 'cedec'" titulo="EXECUCAO">
+          <PrintSection v-if="r.perspectiva === 'cedec'" titulo="EXECUÇÃO">
             <table class="bos-table">
               <tr>
                 <td class="field-label" width="25%">VOLUME CONTRATADO (M3)</td>
@@ -161,7 +161,7 @@ function dash(v) {
                 <td class="field-value">{{ r.resumo.aprovadas }} / {{ r.resumo.rejeitadas }} / {{ r.resumo.pendentes_validacao }}</td>
               </tr>
               <tr>
-                <td class="field-label">CONFIRMACAO DO MUNICIPIO</td>
+                <td class="field-label">CONFIRMAÇÃO DO MUNICÍPIO</td>
                 <td class="field-value" colspan="3">
                   {{ r.resumo.confirmadas }} confirmadas, {{ r.resumo.reprovadas }} reprovadas, {{ r.resumo.pendentes_municipio }} aguardando
                 </td>
@@ -185,7 +185,7 @@ function dash(v) {
                 <td class="field-value" width="25%">{{ num(r.resumo.m3_registrado) }}</td>
               </tr>
               <tr>
-                <td class="field-label">CONFIRMADAS PELO MUNICIPIO</td>
+                <td class="field-label">CONFIRMADAS PELO MUNICÍPIO</td>
                 <td class="field-value">{{ r.resumo.confirmadas }}</td>
                 <td class="field-label">REPROVADAS / AGUARDANDO</td>
                 <td class="field-value">{{ r.resumo.reprovadas }} / {{ r.resumo.pendentes_municipio }}</td>
@@ -201,7 +201,7 @@ function dash(v) {
 
           <!-- COPASA: captacao -->
           <template v-if="r.perspectiva === 'copasa'">
-            <PrintSection titulo="PONTOS DE CAPTACAO">
+            <PrintSection titulo="PONTOS DE CAPTAÇÃO">
               <table class="bos-table">
                 <tr>
                   <td class="field-label" width="5%">#</td>
@@ -218,7 +218,7 @@ function dash(v) {
                   <td class="field-value">{{ p.latitude && p.longitude ? `${p.latitude}, ${p.longitude}` : '—' }}</td>
                 </tr>
                 <tr v-if="pontos.length === 0">
-                  <td class="field-value text-center" colspan="5">Nenhum ponto de captacao vinculado.</td>
+                  <td class="field-value text-center" colspan="5">Nenhum ponto de captação vinculado.</td>
                 </tr>
               </table>
             </PrintSection>
@@ -226,7 +226,7 @@ function dash(v) {
               <table class="bos-table">
                 <tr>
                   <td class="field-label" width="20%">PLACA</td>
-                  <td class="field-label" width="40%">VEICULO</td>
+                  <td class="field-label" width="40%">VEÍCULO</td>
                   <td class="field-label" width="20%">CAPACIDADE (M3)</td>
                   <td class="field-label" width="20%">VIAGENS PREVISTAS</td>
                 </tr>
@@ -237,7 +237,7 @@ function dash(v) {
                   <td class="field-value">{{ cc.num_viagens }}</td>
                 </tr>
                 <tr v-if="caminhoes.length === 0">
-                  <td class="field-value text-center" colspan="4">Nenhum caminhao alocado.</td>
+                  <td class="field-value text-center" colspan="4">Nenhum caminhão alocado.</td>
                 </tr>
               </table>
             </PrintSection>
@@ -272,8 +272,8 @@ function dash(v) {
                 <td class="field-label" width="12%">PLACA</td>
                 <td class="field-label" width="10%">M3</td>
                 <td class="field-label" width="14%">ESTADO</td>
-                <td class="field-label" width="14%">MUNICIPIO</td>
-                <td class="field-label" width="38%">OBSERVACAO</td>
+                <td class="field-label" width="14%">MUNICÍPIO</td>
+                <td class="field-label" width="38%">OBSERVAÇÃO</td>
               </tr>
               <tr v-for="v in r.viagens" :key="v.id">
                 <td class="field-value">{{ formatDate(v.data) }}</td>
@@ -297,15 +297,15 @@ function dash(v) {
             </tr>
             <tr v-else-if="r.perspectiva === 'copasa'">
               <td class="field-value" width="50%" style="height: 60px; text-align: center; vertical-align: bottom;">
-                ______________________________________<br>RESPONSAVEL COPASA
+                ______________________________________<br>RESPONSÁVEL COPASA
               </td>
               <td class="field-value" width="50%" style="height: 60px; text-align: center; vertical-align: bottom;">
-                ______________________________________<br>RESPONSAVEL CEDEC-MG
+                ______________________________________<br>RESPONSÁVEL CEDEC-MG
               </td>
             </tr>
             <tr v-else>
               <td class="field-value" style="height: 60px; text-align: center; vertical-align: bottom;">
-                ______________________________________<br>RESPONSAVEL CEDEC-MG
+                ______________________________________<br>RESPONSÁVEL CEDEC-MG
               </td>
             </tr>
           </table>

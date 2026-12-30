@@ -69,7 +69,7 @@ class PrestadorController extends Controller
 
         return redirect()
             ->route('tdap.prestadores.show', $prestador->id)
-            ->with('success', "Prestador {$prestador->nome} cadastrado. Cadastre os caminhoes-tanque para habilita-lo em cronogramas.");
+            ->with('success', "Prestador {$prestador->nome} cadastrado. Cadastre os caminhões-tanque para habilitá-lo em cronogramas.");
     }
 
     public function show(Prestador $prestador, Request $request): Response
@@ -119,7 +119,7 @@ class PrestadorController extends Controller
 
             return redirect()
                 ->route('tdap.prestadores.index')
-                ->with('success', "Prestador {$nome} excluido.");
+                ->with('success', "Prestador {$nome} excluído.");
         } catch (\DomainException $e) {
             return redirect()
                 ->route('tdap.prestadores.show', $prestador->id)

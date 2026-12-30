@@ -88,16 +88,16 @@ abstract class AbstractCronogramaRequest extends FormRequest
             }
 
             if ((int) $lote->ata_id !== (int) $this->input('ata_id')) {
-                $v->errors()->add('lote_id', 'O Lote selecionado nao pertence a Ata escolhida.');
+                $v->errors()->add('lote_id', 'O Lote selecionado não pertence à Ata escolhida.');
             }
             // O lote atende varios municipios: basta o escolhido estar entre
             // eles (antes comparava com o municipio_id unico do lote).
             $municipioId = (int) $this->input('municipio_id');
             if ($municipioId > 0 && ! $lote->municipios()->whereKey($municipioId)->exists()) {
-                $v->errors()->add('municipio_id', 'O Municipio nao pertence ao Lote escolhido.');
+                $v->errors()->add('municipio_id', 'O Município não pertence ao Lote escolhido.');
             }
             if ((int) $lote->prestador_id !== (int) $this->input('prestador_id')) {
-                $v->errors()->add('prestador_id', 'O Prestador nao confere com o Lote escolhido.');
+                $v->errors()->add('prestador_id', 'O Prestador não confere com o Lote escolhido.');
             }
 
             // Municipio e PMDA aprovado: a regra inteira mora na politica, a
@@ -249,14 +249,14 @@ abstract class AbstractCronoCaminhaoRequest extends FormRequest
                 ->value('municipio_id');
 
             if ($municipioDaComunidade === null) {
-                $v->errors()->add('comunidade_id', 'A comunidade selecionada nao existe.');
+                $v->errors()->add('comunidade_id', 'A comunidade selecionada não existe.');
 
                 return;
             }
 
             $cronograma = $this->cronogramaDaAlocacao();
             if ($cronograma !== null && (int) $municipioDaComunidade !== (int) $cronograma->municipio_id) {
-                $v->errors()->add('comunidade_id', 'A comunidade nao pertence ao Municipio do cronograma.');
+                $v->errors()->add('comunidade_id', 'A comunidade não pertence ao Município do cronograma.');
             }
         });
     }
@@ -359,7 +359,7 @@ class StoreCronoViagemRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'data_registro.before' => 'A data da viagem nao pode ser futura.',
+            'data_registro.before' => 'A data da viagem não pode ser futura.',
         ];
     }
 }

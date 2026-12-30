@@ -30,7 +30,7 @@ final class CalculoDeViagens
     public static function necessarias(float $aguaPrevistaM3, float $capacidadeM3): int
     {
         if ($capacidadeM3 <= 0) {
-            throw new \DomainException('Caminhao sem capacidade cadastrada: nao ha como calcular as viagens.');
+            throw new \DomainException('Caminhão sem capacidade cadastrada: não há como calcular as viagens.');
         }
 
         $razao = round($aguaPrevistaM3 / $capacidadeM3, self::CASAS_DE_PRECISAO);

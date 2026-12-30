@@ -61,6 +61,7 @@
             </Button>
           </div>
           <ResponsiveTable
+            class="md:overflow-x-auto"
       v-if="a.lotes && a.lotes.length > 0"
       :items="a.lotes"
       :mobile-fields="CAMPOS_MOBILE"

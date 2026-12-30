@@ -27,7 +27,7 @@ class VistoriaObserver
         // fica gravado no acervo para sempre, e um numero solto passaria a
         // mentir no dia em que a regra mudasse.
         $obs = $vistoria->parecer === ParecerVistoria::Aprovada
-            ? "Vistoria #{$vistoria->id} aprovada (vigencia ".VigenciaVistoria::VIGENCIA_MESES.' meses).'
+            ? "Vistoria #{$vistoria->id} aprovada (vigência ".VigenciaVistoria::VIGENCIA_MESES.' meses).'
             : "Vistoria #{$vistoria->id} reprovada.";
 
         $this->historicoService->registrar(
@@ -89,7 +89,7 @@ class VistoriaObserver
         $this->historicoService->registrar(
             tipoEvento: 'vistoria.excluida',
             entity: $vistoria,
-            obs: "Vistoria #{$vistoria->id} do caminhao {$placa} excluida.",
+            obs: "Vistoria #{$vistoria->id} do caminhão {$placa} excluída.",
             payload: [
                 'placa_id' => $vistoria->placa_id,
                 'data'     => $vistoria->data?->toDateString(),

@@ -155,11 +155,12 @@
             </Button>
           </div>
           <ResponsiveTable
+            class="md:overflow-x-auto"
       v-if="c.caminhoes && c.caminhoes.length > 0"
       :items="c.caminhoes"
       :mobile-fields="CAMPOS_MOBILE"
       :get-item-title="(cc) => cc.placa"
-      empty-message="Nenhum caminhao neste cronograma"
+      empty-message="Nenhum caminhão neste cronograma"
     >
       <template #table>
         <table v-if="c.caminhoes && c.caminhoes.length > 0" class="min-w-full divide-y divide-slate-200 dark:divide-slate-700 text-sm">
@@ -335,7 +336,7 @@
       :is-open="showArchiveConfirm"
       :title="c.arquivado ? 'Desarquivar Cronograma' : 'Arquivar Cronograma'"
       :message="`Deseja ${c.arquivado ? 'desarquivar' : 'arquivar'} o cronograma ${c.numero}?`"
-      description="Arquivar nao exclui o cronograma: ele apenas sai da listagem padrao e pode ser restaurado a qualquer momento."
+      description="Arquivar não exclui o cronograma: ele apenas sai da listagem padrão e pode ser restaurado a qualquer momento."
       :variant="c.arquivado ? 'info' : 'warning'"
       :confirm-text="c.arquivado ? 'Desarquivar' : 'Arquivar'"
       cancel-text="Cancelar"
@@ -488,7 +489,7 @@ function removerCaminhao(cc) {
 }
 
 function ativar() {
-  if (!confirm(`Ativar o cronograma ${c.value.numero}? Esta acao notifica o prestador.`)) return;
+  if (!confirm(`Ativar o cronograma ${c.value.numero}? Esta ação notifica o prestador.`)) return;
   ativando.value = true;
   router.post(route('tdap.cronogramas.ativar', c.value.id), {}, {
     onFinish: () => { ativando.value = false; },

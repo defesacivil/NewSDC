@@ -227,7 +227,7 @@ class TdapRegrasDeNegocioCorrecoesTest extends TestCase
 
         $this->esperaDominio(
             fn () => app(CronogramaService::class)->atualizar($this->cronogramaId, $this->dtoCronograma(['prestador_id' => $outro])),
-            'nao pode trocar de prestador ou de lote',
+            'não pode trocar de prestador ou de lote',
         );
         $this->assertSame($this->prestadorId, Cronograma::find($this->cronogramaId)->prestador_id);
     }
@@ -252,7 +252,7 @@ class TdapRegrasDeNegocioCorrecoesTest extends TestCase
         [$ok, $erro] = app(CronogramaService::class)->podeAtivar(Cronograma::findOrFail($this->cronogramaId));
 
         $this->assertFalse($ok);
-        $this->assertStringContainsString('nao pertence a empresa contratada', (string) $erro);
+        $this->assertStringContainsString('não pertence à empresa contratada', (string) $erro);
     }
 
     public function test_pode_ativar_continua_liberando_o_caso_valido(): void
@@ -306,7 +306,7 @@ class TdapRegrasDeNegocioCorrecoesTest extends TestCase
 
         $this->assertNotNull($aprovar);
         $this->assertNull($aprovar['bloqueio']);
-        $this->assertStringContainsString('nao tem vistoria aprovada', (string) $aprovar['aviso']);
+        $this->assertStringContainsString('não tem vistoria aprovada', (string) $aprovar['aviso']);
         $this->assertTrue(collect($acoes)->every(fn ($a) => array_key_exists('aviso', $a)));
     }
 
@@ -319,7 +319,7 @@ class TdapRegrasDeNegocioCorrecoesTest extends TestCase
 
         $this->esperaDominio(
             fn () => app(CronoCaminhaoService::class)->alocar(new CronoCaminhaoDTO($this->cronogramaId, $novo, null, 16.0, 2, 1)),
-            'nao tem vistoria aprovada',
+            'não tem vistoria aprovada',
         );
     }
 
@@ -380,7 +380,7 @@ class TdapRegrasDeNegocioCorrecoesTest extends TestCase
 
         $this->esperaDominio(
             fn () => app(CronoViagemService::class)->registrar(new CronoViagemDTO($this->alocacaoId, now()->toDateTimeString(), null)),
-            'nao encontrada ou removida',
+            'não encontrada ou removida',
         );
     }
 
@@ -399,7 +399,7 @@ class TdapRegrasDeNegocioCorrecoesTest extends TestCase
         $this->emExecucao();
 
         $this->expectException(ViagemForaDoLimiteException::class);
-        $this->expectExceptionMessage('nao pode ser futura');
+        $this->expectExceptionMessage('não pode ser futura');
 
         app(CronoViagemService::class)->registrar(new CronoViagemDTO($this->alocacaoId, now()->addDay()->setTime(8, 0)->toDateTimeString(), null));
     }
@@ -420,7 +420,7 @@ class TdapRegrasDeNegocioCorrecoesTest extends TestCase
 
         $amanha = Validator::make(['crono_caminhao_id' => $this->alocacaoId, 'data_registro' => now()->addDay()->format('Y-m-d\T08:00')], $regras, $mensagens);
         $this->assertTrue($amanha->fails());
-        $this->assertSame('A data da viagem nao pode ser futura.', $amanha->errors()->first('data_registro'));
+        $this->assertSame('A data da viagem não pode ser futura.', $amanha->errors()->first('data_registro'));
 
         $hoje = Validator::make(['crono_caminhao_id' => $this->alocacaoId, 'data_registro' => now()->format('Y-m-d\T23:59')], $regras, $mensagens);
         $this->assertFalse($hoje->fails(), (string) $hoje->errors()->first());
@@ -436,7 +436,7 @@ class TdapRegrasDeNegocioCorrecoesTest extends TestCase
             app(CronoViagemService::class)->remover($id);
             $this->fail('esperava DomainException');
         } catch (\DomainException $e) {
-            $this->assertStringContainsString('ja conta na agua entregue', $e->getMessage());
+            $this->assertStringContainsString('já conta na água entregue', $e->getMessage());
             $this->assertStringNotContainsString('Rejeite', $e->getMessage());
         }
         $this->assertNotNull(CronoViagem::find($id));
@@ -530,7 +530,7 @@ class TdapRegrasDeNegocioCorrecoesTest extends TestCase
         $this->assertSame(['agua' => 8.0, 'valor' => 80.0], $this->entregaDaAlocacao());
 
         // Rejeitada nao grava nada.
-        $rejeitada = app(CronoViagemService::class)->validar($this->viagem(null), false, 'nao houve', User::factory()->create(['orgao_principal_id' => \App\Modules\Compdec\Models\Orgao::factory()->cedec()->create()->id]));
+        $rejeitada = app(CronoViagemService::class)->validar($this->viagem(null), false, 'não houve', User::factory()->create(['orgao_principal_id' => \App\Modules\Compdec\Models\Orgao::factory()->cedec()->create()->id]));
         $this->assertNull($rejeitada->capacidade_m3);
     }
 
@@ -639,9 +639,9 @@ class TdapRegrasDeNegocioCorrecoesTest extends TestCase
         $vistoriaId = (int) DB::table('tdap_vistorias')->where('placa_id', $this->caminhaoId)->value('id');
         $svc = app(VistoriaService::class);
 
-        $this->esperaDominio(fn () => $svc->atualizar($vistoriaId, $this->dtoVistoria($vistoriaId, ['parecer' => 'reprovada'])), 'em execucao');
-        $this->esperaDominio(fn () => $svc->atualizar($vistoriaId, $this->dtoVistoria($vistoriaId, ['data' => now()->subMonths(11)->toDateString()])), 'em execucao');
-        $this->esperaDominio(fn () => $svc->atualizar($vistoriaId, $this->dtoVistoria($vistoriaId, ['placa_id' => $this->novoCaminhao()])), 'em execucao');
+        $this->esperaDominio(fn () => $svc->atualizar($vistoriaId, $this->dtoVistoria($vistoriaId, ['parecer' => 'reprovada'])), 'em execução');
+        $this->esperaDominio(fn () => $svc->atualizar($vistoriaId, $this->dtoVistoria($vistoriaId, ['data' => now()->subMonths(11)->toDateString()])), 'em execução');
+        $this->esperaDominio(fn () => $svc->atualizar($vistoriaId, $this->dtoVistoria($vistoriaId, ['placa_id' => $this->novoCaminhao()])), 'em execução');
 
         $svc->atualizar($vistoriaId, $this->dtoVistoria($vistoriaId, ['observacoes' => 'ok', 'ficha' => 'F-1']));
         $this->assertSame('F-1', Vistoria::find($vistoriaId)->ficha);
@@ -821,11 +821,11 @@ class TdapRegrasDeNegocioCorrecoesTest extends TestCase
         $base = ['cronograma_id' => $this->cronogramaId, 'caminhao_id' => $this->novoCaminhao(), 'agua_prevista' => 10, 'num_viagens' => 2];
 
         $inexistente = $this->validarAlocacao(new StoreCronoCaminhaoRequest(), $base + ['comunidade_id' => 2_000_000_000]);
-        $this->assertSame('A comunidade selecionada nao existe.', $inexistente->errors()->first('comunidade_id'));
+        $this->assertSame('A comunidade selecionada não existe.', $inexistente->errors()->first('comunidade_id'));
 
         $outroMunicipio = $this->comunidade(Municipio::factory()->create()->id);
         $errada = $this->validarAlocacao(new StoreCronoCaminhaoRequest(), $base + ['comunidade_id' => $outroMunicipio]);
-        $this->assertSame('A comunidade nao pertence ao Municipio do cronograma.', $errada->errors()->first('comunidade_id'));
+        $this->assertSame('A comunidade não pertence ao Município do cronograma.', $errada->errors()->first('comunidade_id'));
 
         $certa = $this->validarAlocacao(new StoreCronoCaminhaoRequest(), $base + ['comunidade_id' => $this->comunidade($this->municipioId)]);
         $this->assertFalse($certa->errors()->has('comunidade_id'));

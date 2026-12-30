@@ -108,7 +108,7 @@ class AtaController extends Controller
 
             return redirect()
                 ->route('tdap.atas.index')
-                ->with('success', "Ata {$numero} excluida.");
+                ->with('success', "Ata {$numero} excluída.");
         } catch (\DomainException $e) {
             return redirect()
                 ->route('tdap.atas.show', $ata->id)

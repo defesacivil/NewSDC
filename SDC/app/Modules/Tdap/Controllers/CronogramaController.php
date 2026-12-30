@@ -115,7 +115,7 @@ class CronogramaController extends Controller
 
         return redirect()
             ->route('tdap.cronogramas.show', $cronograma->id)
-            ->with('success', "Cronograma {$cronograma->numero} criado em rascunho. Aloque caminhoes para ativar.");
+            ->with('success', "Cronograma {$cronograma->numero} criado em rascunho. Aloque caminhões para ativar.");
     }
 
     public function show(Cronograma $cronograma, Request $request): Response
@@ -337,7 +337,7 @@ class CronogramaController extends Controller
 
             return redirect()
                 ->route('tdap.cronogramas.index')
-                ->with('success', "Cronograma {$numero} excluido.");
+                ->with('success', "Cronograma {$numero} excluído.");
         } catch (\DomainException $e) {
             return back()->with('error', $e->getMessage());
         }

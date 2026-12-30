@@ -89,7 +89,7 @@ final class PoliticaPontoCaptacao
             }
 
             if ((int) $ponto->municipio_id !== $municipioId) {
-                $recusas[$posicao] = "O ponto {$ponto->nome} nao pertence ao Municipio do cronograma.";
+                $recusas[$posicao] = "O ponto {$ponto->nome} não pertence ao Município do cronograma.";
 
                 continue;
             }
@@ -99,8 +99,8 @@ final class PoliticaPontoCaptacao
             }
 
             $recusas[$posicao] = $vinculos === []
-                ? 'O Municipio nao tem PMDA aprovado com ponto de captacao ATIVO. Cadastre os pontos no PMDA.'
-                : "O ponto {$ponto->nome} nao consta no PMDA aprovado do Municipio (ou esta SECO).";
+                ? 'O Município não tem PMDA aprovado com ponto de captação ATIVO. Cadastre os pontos no PMDA.'
+                : "O ponto {$ponto->nome} não consta no PMDA aprovado do Município (ou está SECO).";
         }
 
         return $recusas;

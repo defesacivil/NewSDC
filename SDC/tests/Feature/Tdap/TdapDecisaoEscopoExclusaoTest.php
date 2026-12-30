@@ -80,7 +80,7 @@ class TdapDecisaoEscopoExclusaoTest extends TestCase
         $viagem = $this->viagem();
 
         $this->expectException(\DomainException::class);
-        $this->expectExceptionMessage('Aguardando confirmacao do municipio.');
+        $this->expectExceptionMessage('Aguardando confirmação do município.');
 
         app(CronoViagemService::class)->validar($viagem->id, true, null, $this->cedec);
     }
@@ -157,7 +157,7 @@ class TdapDecisaoEscopoExclusaoTest extends TestCase
         $gestorDeFora = $this->lotadoEm(Municipio::factory()->create()->id, 'manager');
 
         $this->expectException(\DomainException::class);
-        $this->expectExceptionMessage('Viagem fora do seu municipio.');
+        $this->expectExceptionMessage('Viagem fora do seu município.');
 
         app(CronoViagemService::class)->validar($viagem->id, true, null, $gestorDeFora);
     }

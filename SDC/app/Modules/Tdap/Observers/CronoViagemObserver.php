@@ -78,8 +78,8 @@ class CronoViagemObserver
             tipoEvento: $confirmada ? 'viagem.confirmada' : 'viagem.reprovada_municipio',
             entity: $viagem,
             obs: $confirmada
-                ? 'Municipio confirmou o recebimento da viagem.'
-                : 'Municipio reprovou a viagem. '.($viagem->obs_confirmacao ?? ''),
+                ? 'Município confirmou o recebimento da viagem.'
+                : 'Município reprovou a viagem. '.($viagem->obs_confirmacao ?? ''),
             payload: [
                 'confirmado_em'   => $viagem->confirmado_em?->toIso8601String(),
                 'confirmado_por'  => $viagem->confirmado_por,

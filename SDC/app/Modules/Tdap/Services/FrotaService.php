@@ -276,8 +276,8 @@ class FrotaService
         }
 
         $mensagem = sprintf(
-            'Caminhao %s esta no(s) cronograma(s) %s, em analise ou aprovado: capacidade, prestador e situacao nao podem mudar. '
-            .'Devolva o cronograma para a elaboracao no Acompanhamento antes.',
+            'Caminhão %s está no(s) cronograma(s) %s, em análise ou aprovado: capacidade, prestador e situação não podem mudar. '
+            .'Devolva o cronograma para a elaboração no Acompanhamento antes.',
             $caminhao->placa,
             $travados->pluck('numero')->implode(', '),
         );
@@ -317,7 +317,7 @@ class FrotaService
 
         if ($cronogramasVivos->isNotEmpty()) {
             throw new \DomainException(sprintf(
-                'Caminhao %s esta alocado no(s) cronograma(s) %s. Desaloque-o antes de excluir.',
+                'Caminhão %s está alocado no(s) cronograma(s) %s. Desaloque-o antes de excluir.',
                 $caminhao->placa,
                 $cronogramasVivos->implode(', '),
             ));

@@ -21,7 +21,7 @@
     </PageHeader>
 
     <!-- Cards funcionam como filtros rapidos; os tres ultimos filtram por situacao. -->
-    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
       <StatCard title="Total" :value="estatisticas.total ?? 0" :icon="DocumentTextIcon" variant="info" clickable @click="limparSituacao()" />
       <StatCard title="Ativas" :value="estatisticas.ativos ?? 0" :icon="CheckCircleIcon" variant="success" clickable @click="filtrarPorStatus({ ativo: '1' })" />
       <StatCard title="Vigentes" :value="estatisticas.vigentes ?? 0" :icon="CheckIcon" variant="success" clickable @click="filtrarPorSituacao('vigente')" />
@@ -64,6 +64,7 @@
 
     <div class="bg-white dark:bg-slate-900/40 rounded-xl border border-slate-200 dark:border-slate-700/40 overflow-hidden">
       <ResponsiveTable
+        class="md:overflow-x-auto"
       :items="atas.data"
       :mobile-fields="CAMPOS_MOBILE"
       :get-item-title="(a) => a.numero"

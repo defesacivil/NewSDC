@@ -11,7 +11,7 @@
     />
 
     <!-- KPIs -->
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
       <StatCard
         title="Cronogramas ativos"
         :value="kpis.cronogramas_ativos"

@@ -157,17 +157,17 @@ class CronoViagem extends Model
     public function motivoParaNaoAprovar(): ?string
     {
         if ($this->validado !== self::STATUS_PENDENTE) {
-            return 'Viagem ja foi validada anteriormente.';
+            return 'Viagem já foi validada anteriormente.';
         }
 
         // O municipio atestou que a agua nao chegou: aprovar para pagamento
         // pagaria entrega que nao houve. Rejeitar continua permitido.
         if ($this->confirmado === self::CONFIRMACAO_REPROVADA) {
-            return 'O municipio reprovou esta viagem; ela nao pode ser aprovada para pagamento.';
+            return 'O município reprovou esta viagem; ela não pode ser aprovada para pagamento.';
         }
 
         if ($this->confirmado === self::CONFIRMACAO_PENDENTE && self::exigeConfirmacaoDoMunicipio()) {
-            return 'Aguardando confirmacao do municipio.';
+            return 'Aguardando confirmação do município.';
         }
 
         return null;
@@ -184,18 +184,18 @@ class CronoViagem extends Model
         // validar() so decide viagem pendente: aprovada nao volta a ser
         // rejeitada, entao "rejeite primeiro" mandava a um beco sem saida.
         if ($this->validado === self::STATUS_APROVADA) {
-            return 'Viagem aprovada nao pode ser excluida: ela ja conta na agua entregue e no valor do cronograma.';
+            return 'Viagem aprovada não pode ser excluída: ela já conta na água entregue e no valor do cronograma.';
         }
 
         // M1 (auditoria 2026-11-05): o municipio ja atestou (confirmou ou
         // reprovou). Excluir apagava esse ato sem trilha; a CEDEC rejeita.
         if ($this->confirmado_em !== null) {
-            return 'Viagem ja atestada pelo municipio nao pode ser excluida. Rejeite-a na validacao.';
+            return 'Viagem já atestada pelo município não pode ser excluída. Rejeite-a na validação.';
         }
 
         // Cronograma encerrado e registro fechado (mesma regra das alocacoes).
         if ($cronogramaEncerrado) {
-            return 'Cronograma encerrado nao aceita exclusao de viagens. Rejeite-a na validacao.';
+            return 'Cronograma encerrado não aceita exclusão de viagens. Rejeite-a na validação.';
         }
 
         return null;

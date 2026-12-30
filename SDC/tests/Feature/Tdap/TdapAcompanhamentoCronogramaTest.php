@@ -154,7 +154,7 @@ class TdapAcompanhamentoCronogramaTest extends TestCase
         [$ok, $motivo] = app(CronogramaService::class)->podeAtivar(Cronograma::findOrFail($this->cronogramaId));
 
         $this->assertFalse($ok);
-        $this->assertStringContainsString('aprovado na analise', $motivo);
+        $this->assertStringContainsString('aprovado na análise', $motivo);
     }
 
     public function test_com_a_chave_desligada_a_ativacao_ignora_a_fase(): void
@@ -164,7 +164,7 @@ class TdapAcompanhamentoCronogramaTest extends TestCase
         [, $motivo] = app(CronogramaService::class)->podeAtivar(Cronograma::findOrFail($this->cronogramaId));
 
         // Passa da guarda da fase e para na proxima (vistoria do caminhao).
-        $this->assertStringNotContainsString('aprovado na analise', (string) $motivo);
+        $this->assertStringNotContainsString('aprovado na análise', (string) $motivo);
     }
 
     public function test_aprovado_passa_da_guarda_da_fase_ao_ativar(): void

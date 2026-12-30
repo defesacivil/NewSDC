@@ -39,9 +39,9 @@ class ReprovarViagensRequest extends FormRequest
     {
         return [
             'ids.required'    => 'Selecione ao menos uma viagem para reprovar.',
-            'ids.max'         => 'Reprove no maximo 200 viagens por vez.',
-            'motivo.required' => 'Informe o motivo da reprovacao.',
-            'motivo.min'      => 'Descreva o motivo da reprovacao com ao menos 5 caracteres.',
+            'ids.max'         => 'Reprove no máximo 200 viagens por vez.',
+            'motivo.required' => 'Informe o motivo da reprovação.',
+            'motivo.min'      => 'Descreva o motivo da reprovação com ao menos 5 caracteres.',
         ];
     }
 }

@@ -68,7 +68,7 @@ abstract class AbstractLoteRequest extends FormRequest
             }
 
             if ($query->exists()) {
-                $v->errors()->add('numero', "Ja existe um lote {$numero} nesta Ata.");
+                $v->errors()->add('numero', "Já existe um lote {$numero} nesta Ata.");
             }
         });
 
@@ -105,7 +105,7 @@ abstract class AbstractLoteRequest extends FormRequest
 
             $v->errors()->add(
                 'municipio_ids',
-                "Estes municipios possuem cronograma neste lote e nao podem ser removidos: {$nomes}.",
+                "Estes municípios possuem cronograma neste lote e não podem ser removidos: {$nomes}.",
             );
         });
     }

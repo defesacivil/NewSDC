@@ -42,7 +42,7 @@ class CaminhaoObserver
         $this->historicoService->registrar(
             tipoEvento: 'caminhao.criado',
             entity: $caminhao,
-            obs: "Caminhao {$caminhao->placa} cadastrado.",
+            obs: "Caminhão {$caminhao->placa} cadastrado.",
             payload: [
                 'placa'         => $caminhao->placa,
                 'prestador_id'  => $caminhao->prestador_id,
@@ -62,7 +62,7 @@ class CaminhaoObserver
             $this->historicoService->registrar(
                 tipoEvento: $ativo ? 'caminhao.ativado' : 'caminhao.desativado',
                 entity: $caminhao,
-                obs: "Caminhao {$caminhao->placa} ".($ativo ? 'ativado.' : 'desativado.'),
+                obs: "Caminhão {$caminhao->placa} ".($ativo ? 'ativado.' : 'desativado.'),
                 payload: ['ativo' => $ativo],
             );
         }
@@ -79,7 +79,7 @@ class CaminhaoObserver
         $this->historicoService->registrar(
             tipoEvento: 'caminhao.atualizado',
             entity: $caminhao,
-            obs: "Caminhao {$caminhao->placa} atualizado: ".implode(', ', $alterados).'.',
+            obs: "Caminhão {$caminhao->placa} atualizado: ".implode(', ', $alterados).'.',
             payload: [
                 'campos_alterados' => $alterados,
                 'anteriores'       => array_map(
@@ -100,7 +100,7 @@ class CaminhaoObserver
         $this->historicoService->registrar(
             tipoEvento: 'caminhao.excluido',
             entity: $caminhao,
-            obs: "Caminhao {$caminhao->placa} excluido.",
+            obs: "Caminhão {$caminhao->placa} excluído.",
             payload: [
                 'placa'        => $caminhao->placa,
                 'prestador_id' => $caminhao->prestador_id,

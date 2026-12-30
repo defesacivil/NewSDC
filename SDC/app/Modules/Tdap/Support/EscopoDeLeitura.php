@@ -64,7 +64,7 @@ final class EscopoDeLeitura
      */
     public static function garantirEstadual(?User $user): void
     {
-        abort_unless(self::ehEstadual($user), 403, 'Somente usuarios estaduais podem alterar este cadastro.');
+        abort_unless(self::ehEstadual($user), 403, 'Somente usuários estaduais podem alterar este cadastro.');
     }
 
     /**

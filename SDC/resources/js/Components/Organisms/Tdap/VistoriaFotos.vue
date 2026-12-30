@@ -136,7 +136,7 @@ const enviar = (arquivos) => {
       preserveState: true,
       onSuccess: () => recarregarFotos(),
       onError: (erros) => {
-        erro.value = Object.values(erros)[0] ?? 'Nao foi possivel enviar as fotos.';
+        erro.value = Object.values(erros)[0] ?? 'Não foi possível enviar as fotos.';
       },
       onFinish: () => {
         enviando.value = false;

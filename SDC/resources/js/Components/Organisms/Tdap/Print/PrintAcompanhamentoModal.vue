@@ -70,11 +70,11 @@ function data(iso) {
             <table class="bos-table">
               <tr>
                 <td class="field-label" width="14%">CRONOGRAMA</td>
-                <td class="field-label" width="20%">MUNICIPIO</td>
+                <td class="field-label" width="20%">MUNICÍPIO</td>
                 <td class="field-label" width="24%">PRESTADOR</td>
                 <td class="field-label" width="12%">ATA / LOTE</td>
-                <td class="field-label" width="8%">CAMINHOES</td>
-                <td class="field-label" width="14%">VIGENCIA</td>
+                <td class="field-label" width="8%">CAMINHÕES</td>
+                <td class="field-label" width="14%">VIGÊNCIA</td>
                 <td class="field-label" width="8%">NA FASE</td>
               </tr>
               <tr v-for="c in f.linhas" :key="c.id">

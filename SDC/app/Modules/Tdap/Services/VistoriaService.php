@@ -116,8 +116,8 @@ class VistoriaService
 
                 if ($cronogramas->isNotEmpty()) {
                     throw new \DomainException(sprintf(
-                        'Esta e a vistoria aprovada mais recente do caminhao %s, que esta em execucao no(s) cronograma(s) %s. '
-                        .'Parecer, data e caminhao nao podem mudar de forma a reduzir a cobertura. Registre uma vistoria nova.',
+                        'Esta é a vistoria aprovada mais recente do caminhão %s, que está em execução no(s) cronograma(s) %s. '
+                        .'Parecer, data e caminhão não podem mudar de forma a reduzir a cobertura. Registre uma vistoria nova.',
                         $vistoria->caminhao?->placa ?? "id={$vistoria->placa_id}",
                         $cronogramas->implode(', '),
                     ));
@@ -155,7 +155,7 @@ class VistoriaService
 
             if ($cronogramas->isNotEmpty()) {
                 throw new \DomainException(sprintf(
-                    'Esta e a vistoria aprovada mais recente do caminhao %s, que esta em execucao no(s) cronograma(s) %s. '
+                    'Esta é a vistoria aprovada mais recente do caminhão %s, que está em execução no(s) cronograma(s) %s. '
                     .'Registre a vistoria nova antes de excluir esta.',
                     $vistoria->caminhao?->placa ?? "id={$vistoria->placa_id}",
                     $cronogramas->implode(', '),

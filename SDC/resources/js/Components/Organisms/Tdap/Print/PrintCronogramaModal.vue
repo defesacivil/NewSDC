@@ -51,14 +51,14 @@ const resumoHeader = computed(() => {
 
   return [
     [
-      { rotulo: 'Situacao', valor: dash(estadoLabel.value) },
-      { rotulo: 'Municipio', valor: municipioLabel.value },
+      { rotulo: 'Situação', valor: dash(estadoLabel.value) },
+      { rotulo: 'Município', valor: municipioLabel.value },
       { rotulo: 'Prestador', valor: dash(c.value.prestador?.nome), detalhe: c.value.prestador?.cnpj ? `CNPJ ${c.value.prestador.cnpj}` : null },
       { rotulo: 'Ata / Lote', valor: `${dash(c.value.ata?.numero)} / ${dash(c.value.lote?.numero)}` },
     ],
     [
       {
-        rotulo: prorrogado ? 'Vigencia (prorrogada)' : 'Vigencia',
+        rotulo: prorrogado ? 'Vigência (prorrogada)' : 'Vigência',
         valor: periodo(c.value.dt_inicio_efetiva ?? c.value.dt_inicio, c.value.dt_final_efetiva ?? c.value.dt_final),
         detalhe: prorrogado ? `Original: ${periodo(c.value.dt_inicio, c.value.dt_final)}` : `${dash(c.value.dias)} dias`,
       },
@@ -67,9 +67,9 @@ const resumoHeader = computed(() => {
         valor: `${num(c.value.volume_contratado_m3)} m³`,
         detalhe: `Entregue: ${num(c.value.volume_entregue_m3)} m³ (${num(c.value.execucao_percentual)}%)`,
       },
-      { rotulo: 'Caminhoes / Viagens', valor: `${caminhoes.value.length} / ${totalViagens.value}` },
+      { rotulo: 'Caminhões / Viagens', valor: `${caminhoes.value.length} / ${totalViagens.value}` },
       {
-        rotulo: 'Pontos de captacao',
+        rotulo: 'Pontos de captação',
         valor: String(pontosNomes.length),
         detalhe: pontosNomes.length ? pontosNomes.join(', ') : 'Nenhum vinculado',
       },
@@ -102,7 +102,7 @@ function dash(v) {
       <div class="card border-2 border-black">
         <PrintHeader
           titulo="SISTEMA INTEGRADO DE DEFESA CIVIL"
-          subtitulo="CRONOGRAMA TDAP - DISTRIBUICAO DE AGUA POTAVEL"
+          subtitulo="CRONOGRAMA TDAP - DISTRIBUIÇÃO DE ÁGUA POTÁVEL"
           :numero="c.numero"
           label-numero="CRONOGRAMA"
         >
@@ -123,12 +123,12 @@ function dash(v) {
         </PrintHeader>
 
         <div class="card-body p-0">
-          <PrintSection titulo="IDENTIFICACAO">
+          <PrintSection titulo="IDENTIFICAÇÃO">
             <table class="bos-table">
               <tr>
-                <td class="field-label" width="20%">NUMERO</td>
+                <td class="field-label" width="20%">NÚMERO</td>
                 <td class="field-value" width="30%">{{ dash(c.numero) }}</td>
-                <td class="field-label" width="20%">SITUACAO</td>
+                <td class="field-label" width="20%">SITUAÇÃO</td>
                 <td class="field-value" width="30%">{{ dash(estadoLabel) }}</td>
               </tr>
               <tr>
@@ -144,7 +144,7 @@ function dash(v) {
                 <td class="field-value">{{ dash(c.lote ? [c.lote.numero, c.lote.nome].filter(Boolean).join(' - ') : null) }}</td>
               </tr>
               <tr>
-                <td class="field-label">MUNICIPIO</td>
+                <td class="field-label">MUNICÍPIO</td>
                 <td class="field-value">{{ municipioLabel }}</td>
                 <td class="field-label">PRESTADOR</td>
                 <td class="field-value">{{ dash(c.prestador?.nome) }}</td>
@@ -158,18 +158,18 @@ function dash(v) {
             </table>
           </PrintSection>
 
-          <PrintSection titulo="VIGENCIA E VOLUME">
+          <PrintSection titulo="VIGÊNCIA E VOLUME">
             <table class="bos-table">
               <tr>
-                <td class="field-label" width="20%">VIGENCIA</td>
+                <td class="field-label" width="20%">VIGÊNCIA</td>
                 <td class="field-value" width="30%">{{ periodo(c.dt_inicio, c.dt_final) }}</td>
-                <td class="field-label" width="20%">PRORROGACAO</td>
+                <td class="field-label" width="20%">PRORROGAÇÃO</td>
                 <td class="field-value" width="30%">{{ c.dt_inicio_prorrogacao ? periodo(c.dt_inicio_prorrogacao, c.dt_final_prorrogacao) : '—' }}</td>
               </tr>
               <tr>
                 <td class="field-label">DIAS</td>
                 <td class="field-value">{{ dash(c.dias) }}</td>
-                <td class="field-label">CONSUMO DIARIO (L)</td>
+                <td class="field-label">CONSUMO DIÁRIO (L)</td>
                 <td class="field-value">{{ num(c.consumo_diario) }}</td>
               </tr>
               <tr>
@@ -187,7 +187,7 @@ function dash(v) {
             </table>
           </PrintSection>
 
-          <PrintSection titulo="PONTOS DE CAPTACAO">
+          <PrintSection titulo="PONTOS DE CAPTAÇÃO">
             <table class="bos-table">
               <tr>
                 <td class="field-label" width="4%">#</td>
@@ -206,17 +206,17 @@ function dash(v) {
                 <td class="field-value">{{ p.pmda_plano_id ? `PMDA ${p.protocolo || '#' + p.pmda_plano_id}` : 'Fora do PMDA aprovado' }}</td>
               </tr>
               <tr v-if="pontos.length === 0">
-                <td class="field-value text-center" colspan="6">Nenhum ponto de captacao vinculado.</td>
+                <td class="field-value text-center" colspan="6">Nenhum ponto de captação vinculado.</td>
               </tr>
             </table>
           </PrintSection>
 
-          <PrintSection titulo="CAMINHOES ALOCADOS">
+          <PrintSection titulo="CAMINHÕES ALOCADOS">
             <table class="bos-table">
               <tr>
                 <td class="field-label" width="4%">#</td>
                 <td class="field-label" width="14%">PLACA</td>
-                <td class="field-label" width="26%">VEICULO</td>
+                <td class="field-label" width="26%">VEÍCULO</td>
                 <td class="field-label" width="12%">CAPACIDADE (M3)</td>
                 <td class="field-label" width="12%">PREVISTO (M3)</td>
                 <td class="field-label" width="10%">VIAGENS</td>
@@ -234,19 +234,19 @@ function dash(v) {
                 <td class="field-value">{{ num(cc.percentual) }}</td>
               </tr>
               <tr v-if="caminhoes.length === 0">
-                <td class="field-value text-center" colspan="8">Nenhum caminhao alocado.</td>
+                <td class="field-value text-center" colspan="8">Nenhum caminhão alocado.</td>
               </tr>
             </table>
           </PrintSection>
 
-          <PrintSection titulo="JUSTIFICATIVA E OBSERVACOES">
+          <PrintSection titulo="JUSTIFICATIVA E OBSERVAÇÕES">
             <table class="bos-table">
               <tr>
                 <td class="field-label" width="20%">JUSTIFICATIVA</td>
                 <td class="field-value" style="white-space: pre-wrap;">{{ dash(c.justificativa) }}</td>
               </tr>
               <tr>
-                <td class="field-label">OBSERVACAO</td>
+                <td class="field-label">OBSERVAÇÃO</td>
                 <td class="field-value" style="white-space: pre-wrap;">{{ dash(c.observacao) }}</td>
               </tr>
             </table>
@@ -256,7 +256,7 @@ function dash(v) {
             <tr>
               <td class="field-value" width="50%" style="height: 60px; text-align: center; vertical-align: bottom;">
                 ______________________________________<br>
-                RESPONSAVEL CEDEC-MG
+                RESPONSÁVEL CEDEC-MG
               </td>
               <td class="field-value" width="50%" style="height: 60px; text-align: center; vertical-align: bottom;">
                 ______________________________________<br>

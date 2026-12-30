@@ -46,7 +46,7 @@ class CronogramaComprovanteService
         // o comprovante e a prova do que foi executado e pago.
         $encerrado = Cronograma::query()->whereKey($comprovante->cronograma_id)->whereNotNull('encerrado_em')->exists();
         if ($encerrado) {
-            throw new \DomainException('Cronograma encerrado e registro historico: seus comprovantes nao podem ser removidos.');
+            throw new \DomainException('Cronograma encerrado é registro histórico: seus comprovantes não podem ser removidos.');
         }
 
         Storage::disk($comprovante->disk)->delete($comprovante->path);

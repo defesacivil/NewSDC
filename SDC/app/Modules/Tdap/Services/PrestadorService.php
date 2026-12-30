@@ -122,7 +122,7 @@ class PrestadorService
 
         if ($prestador->caminhoes_count > 0) {
             throw new \DomainException(
-                "Prestador {$prestador->nome} possui {$prestador->caminhoes_count} caminhao(oes) vinculado(s). Remova-os antes."
+                "Prestador {$prestador->nome} possui {$prestador->caminhoes_count} caminhão(ões) vinculado(s). Remova-os antes."
             );
         }
 

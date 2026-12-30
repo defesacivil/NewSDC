@@ -48,7 +48,7 @@
 
     <!-- Cards por APTIDAO, e nao por `ativo`: a flag de cadastro dizia "132
          ativos" enquanto so 2 veiculos podiam rodar. Clicar filtra a lista. -->
-    <div class="grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-6">
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
       <StatCard
         title="Total da frota"
         :value="estatisticas.total"
@@ -95,7 +95,7 @@
       />
       <StatCard
         title="Capacidade total"
-        :value="`${Number(estatisticas.capacidade_total_m3 || 0).toFixed(2)} m³`"
+        :value="`${Number(estatisticas.capacidade_total_m3 || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m³`"
         :icon="TruckIcon"
         variant="info"
         :format-number="false"
@@ -128,7 +128,7 @@
       :items="caminhoes.data"
       :mobile-fields="CAMPOS_MOBILE"
       :get-item-title="(caminhao) => caminhao.placa"
-      empty-message="Nenhum caminhao encontrado"
+      empty-message="Nenhum caminhão encontrado"
     >
       <template #table>
         <table class="w-full text-sm">
@@ -241,7 +241,7 @@
 
     <ExportCsvModal
       :show="showExportModal"
-      module-name="Caminhoes"
+      module-name="Caminhões"
       @close="closeExportModal"
       @export="onExport"
     />

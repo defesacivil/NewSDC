@@ -327,7 +327,7 @@ class CronoViagemService
              */
             $cronogramaId = CronoCaminhao::query()->whereKey($dto->crono_caminhao_id)->value('cronograma_id');
             if ($cronogramaId === null) {
-                throw new \DomainException('Alocacao de caminhao nao encontrada ou removida.');
+                throw new \DomainException('Alocação de caminhão não encontrada ou removida.');
             }
 
             $cronograma = Cronograma::query()->lockForUpdate()->find($cronogramaId);
@@ -336,15 +336,15 @@ class CronoViagemService
             // Revalida depois da trava: alocacao ou cronograma removidos entre
             // a leitura acima e o lock.
             if ($cc === null || $cronograma === null || (int) $cc->cronograma_id !== (int) $cronograma->id) {
-                throw new \DomainException('Alocacao de caminhao nao encontrada ou removida.');
+                throw new \DomainException('Alocação de caminhão não encontrada ou removida.');
             }
             $cc->setRelation('cronograma', $cronograma);
 
             if (! $cronograma->ativo) {
-                throw new \DomainException('So e possivel registrar viagens em cronogramas ativos.');
+                throw new \DomainException('Só é possível registrar viagens em cronogramas ativos.');
             }
             if ($cronograma->encerrado_em) {
-                throw new \DomainException('Cronograma encerrado nao aceita novas viagens.');
+                throw new \DomainException('Cronograma encerrado não aceita novas viagens.');
             }
 
             // So o limite FINAL e barrado: 31% do acervo tem data anterior ao
@@ -352,7 +352,7 @@ class CronoViagemService
             // Depois do fim efetivo (ja com prorrogacao) nao ha contrato.
             if (LimiteDoCronograma::ultrapassa($cronograma, $dto->data_registro)) {
                 throw new ViagemForaDoLimiteException(
-                    'A data da viagem ultrapassa a vigencia do cronograma (encerra em '
+                    'A data da viagem ultrapassa a vigência do cronograma (encerra em '
                     .LimiteDoCronograma::limite($cronograma)?->format('d/m/Y').').'
                 );
             }
@@ -360,7 +360,7 @@ class CronoViagemService
             // Viagem e fato consumado: data futura e agua que ainda nao saiu.
             // Compara por dia, como o limite acima (o campo e data e hora).
             if (Carbon::parse($dto->data_registro)->startOfDay()->greaterThan(today())) {
-                throw new ViagemForaDoLimiteException('A data da viagem nao pode ser futura.');
+                throw new ViagemForaDoLimiteException('A data da viagem não pode ser futura.');
             }
 
             return CronoViagem::create([
@@ -391,11 +391,11 @@ class CronoViagemService
             // municipio trocando o numero na URL.
             $escopo = EscopoDeLeitura::municipioId($usuario);
             if ($escopo !== null && ! CronoViagem::query()->whereKey($viagem->id)->doMunicipio($escopo)->exists()) {
-                throw new \DomainException('Viagem fora do seu municipio.');
+                throw new \DomainException('Viagem fora do seu município.');
             }
 
             if ($viagem->validado !== null) {
-                throw new \DomainException('Viagem ja foi validada anteriormente.');
+                throw new \DomainException('Viagem já foi validada anteriormente.');
             }
 
             if ($aprovada && ($motivo = $viagem->motivoParaNaoAprovar()) !== null) {

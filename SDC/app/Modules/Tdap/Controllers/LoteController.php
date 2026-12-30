@@ -119,7 +119,7 @@ class LoteController extends Controller
 
             return redirect()
                 ->route('tdap.lotes.index')
-                ->with('success', "Lote {$numero} excluido.");
+                ->with('success', "Lote {$numero} excluído.");
         } catch (\DomainException $e) {
             // Lote com cronograma vinculado: mensagem de negocio na propria
             // tela do lote, em vez do erro de FK que o banco devolveria.
