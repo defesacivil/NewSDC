@@ -32,6 +32,8 @@
           <div class="dialog-body">
             <p :id="idMensagem" class="dialog-message text-slate-700 dark:text-slate-200">{{ message }}</p>
             <p v-if="description" class="dialog-description text-slate-500 dark:text-slate-400">{{ description }}</p>
+            <!-- Campo extra do chamador (motivo, observacao). -->
+            <slot />
           </div>
 
           <div class="dialog-footer border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900">

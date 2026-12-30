@@ -215,4 +215,21 @@ class TdapAcoesDaFichaTest extends TestCase
             ->assertSessionHas('success');
         $this->assertSame(now()->addDays(20)->toDateString(), Cronograma::findOrFail($this->cronogramaId)->dt_final_efetiva->toDateString());
     }
+
+    /**
+     * `data` na vistoria e a data dela, e nao o embrulho do resource: a ficha e
+     * a edicao liam `vistoria.data` como o registro e abriam em branco.
+     */
+    public function test_vistoria_chega_plana_na_ficha_e_na_edicao(): void
+    {
+        $this->actingAs($this->admin());
+        $id = (int) DB::table('tdap_vistorias')->where('nome', 'Vistoriador')->max('id');
+
+        foreach (['tdap.frota.vistorias.show', 'tdap.frota.vistorias.edit'] as $rota) {
+            $this->get(route($rota, $id))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('vistoria.id', $id)
+                ->where('vistoria.nome', 'Vistoriador')
+                ->where('vistoria.data', now()->toDateString()));
+        }
+    }
 }

@@ -13,7 +13,7 @@
         <SecondaryButton v-if="canProrrogar && c.estado === 'ativo'" @click="showProrrogar = true">
           Prorrogar
         </SecondaryButton>
-        <DangerButton v-if="canEncerrar && c.estado === 'ativo'" @click="encerrar">
+        <DangerButton v-if="canEncerrar && c.estado === 'ativo'" @click="abrirEncerramento">
           Encerrar
         </DangerButton>
         <ActionButton
@@ -343,6 +343,28 @@
       @confirm="confirmArchive"
       @cancel="cancelArchive"
     />
+
+    <ConfirmDialog
+      :is-open="encerramento.aberto"
+      title="Encerrar cronograma"
+      :message="`Deseja encerrar o cronograma ${c.numero}?`"
+      description="Depois de encerrado, ele não aceita novas viagens nem caminhões e não pode ser reaberto."
+      variant="danger"
+      confirm-text="Encerrar"
+      :loading="encerramento.enviando"
+      @confirm="encerrar"
+      @cancel="encerramento.aberto = false"
+    >
+      <div class="mt-4">
+        <label for="observacao_encerramento" class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Observação (opcional)</label>
+        <textarea
+          id="observacao_encerramento"
+          v-model="encerramento.observacao"
+          rows="3"
+          class="block w-full text-sm rounded-md border-slate-300 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-200 focus:border-red-500 focus:ring-red-500"
+        />
+      </div>
+    </ConfirmDialog>
   </div>
 </template>
 
@@ -473,10 +495,20 @@ function ativar() {
   });
 }
 
+const encerramento = ref({ aberto: false, observacao: '', enviando: false });
+
+function abrirEncerramento() {
+  encerramento.value = { aberto: true, observacao: '', enviando: false };
+}
+
 function encerrar() {
-  const obs = prompt('Observação do encerramento (opcional):') ?? '';
-  if (obs === null) return;
-  router.post(route('tdap.cronogramas.encerrar', c.value.id), { observacao: obs });
+  encerramento.value.enviando = true;
+  router.post(route('tdap.cronogramas.encerrar', c.value.id), { observacao: encerramento.value.observacao }, {
+    onFinish: () => {
+      encerramento.value.enviando = false;
+      encerramento.value.aberto = false;
+    },
+  });
 }
 
 // Histórico / timeline (reusa endpoint generico tdap.historicos.por_entidade)

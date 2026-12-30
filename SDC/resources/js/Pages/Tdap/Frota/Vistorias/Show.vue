@@ -139,7 +139,10 @@ const props = defineProps({
 
 // `computed(...).value` congelava o payload no setup: apos um reload parcial do
 // Inertia a tela continuava mostrando a versao antiga da vistoria.
-const v = computed(() => props.vistoria.data ?? props.vistoria);
+//
+// Sem o `props.vistoria.data ??` das outras fichas: `data` aqui e a DATA da
+// vistoria, e por ter esse campo o Laravel nao embrulha o resource.
+const v = computed(() => props.vistoria);
 
 function countOk(itens) {
   return itens.filter(i => !!v.value[i]).length;

@@ -45,9 +45,9 @@ const props = defineProps({
   itensTanque: { type: Array, default: () => [] },
 });
 
-// O resource vem embrulhado em `data` pelo Inertia; o fallback mantem a tela de
-// pe caso o payload chegue plano (mesmo padrao do Show).
-const v = props.vistoria.data ?? props.vistoria;
+// O payload chega plano: `data` aqui e a DATA da vistoria, e por ter esse campo
+// o Laravel nao embrulha o resource (mesmo cuidado do Show).
+const v = props.vistoria;
 
 const base = {
   nome: v.nome || '', edital: v.edital || '',
