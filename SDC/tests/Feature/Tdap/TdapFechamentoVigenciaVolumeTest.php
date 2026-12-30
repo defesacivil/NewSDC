@@ -242,6 +242,59 @@ class TdapFechamentoVigenciaVolumeTest extends TestCase
         $this->assertEquals(10.0, Cronograma::findOrFail($this->cronogramaId)->volume_entregue);
     }
 
+    /** @return array{agua: float, valor: float} */
+    private function entregaGravada(): array
+    {
+        $cc = DB::table('tdap_crono_caminhoes')->find($this->alocacaoId);
+
+        return ['agua' => (float) $cc->agua_entregue, 'valor' => (float) $cc->vr_total];
+    }
+
+    private function gravarEntregaImportada(float $agua, float $valor): void
+    {
+        DB::table('tdap_crono_caminhoes')->where('id', $this->alocacaoId)->update(['agua_entregue' => $agua, 'vr_total' => $valor]);
+    }
+
+    /** Legado: o total veio gravado no caminhao, sem a viagem correspondente. */
+    public function test_decidir_viagem_soma_ao_volume_importado(): void
+    {
+        $this->gravarEntregaImportada(40, 700);
+        $svc = app(CronoViagemService::class);
+
+        // Rejeitar nao muda nada; aprovar soma so a viagem nova (10 m3 x R$ 10).
+        $svc->validar($this->registrar(now()->subDay()->toDateTimeString())->id, false);
+        $this->assertSame(['agua' => 40.0, 'valor' => 700.0], $this->entregaGravada());
+
+        $svc->validar($this->registrar(now()->subDay()->toDateTimeString())->id, true);
+        $this->assertSame(['agua' => 50.0, 'valor' => 800.0], $this->entregaGravada());
+
+        // A segunda parte do total ja somado: nao conta o importado duas vezes.
+        $svc->validar($this->registrar(now()->subDay()->toDateTimeString())->id, true);
+        $this->assertSame(['agua' => 60.0, 'valor' => 900.0], $this->entregaGravada());
+    }
+
+    public function test_excluir_viagem_pendente_mantem_o_volume_importado(): void
+    {
+        $viagem = $this->registrar(now()->subDay()->toDateTimeString());
+        $this->gravarEntregaImportada(40, 700);
+
+        $this->assertTrue(app(CronoViagemService::class)->remover($viagem->id));
+
+        $this->assertSoftDeleted('tdap_crono_viagens', ['id' => $viagem->id]);
+        $this->assertSame(['agua' => 40.0, 'valor' => 700.0], $this->entregaGravada());
+    }
+
+    public function test_total_gravado_menor_que_as_viagens_passa_a_valer_a_soma_delas(): void
+    {
+        $svc = app(CronoViagemService::class);
+        $svc->validar($this->registrar(now()->subDay()->toDateTimeString())->id, true);
+        $this->gravarEntregaImportada(4, 40);
+
+        $svc->validar($this->registrar(now()->subDay()->toDateTimeString())->id, true);
+
+        $this->assertSame(['agua' => 20.0, 'valor' => 200.0], $this->entregaGravada());
+    }
+
     public function test_aprovacao_grava_capacidade_e_preco_do_momento(): void
     {
         $viagem = app(CronoViagemService::class)->validar($this->registrar(now()->subDay()->toDateTimeString())->id, true);
@@ -252,7 +305,7 @@ class TdapFechamentoVigenciaVolumeTest extends TestCase
         // Reajuste posterior do caminhao e do lote nao mexe no que ja foi aprovado.
         DB::table('tdap_caminhoes')->where('id', $this->caminhaoId)->update(['capacidade_m3' => 30]);
         DB::table('tdap_lotes')->where('id', $this->loteId)->update(['valor_m3' => 50]);
-        app(CronoCaminhaoService::class)->recalcularEntregas($this->alocacaoId);
+        app(CronoCaminhaoService::class)->recalcularEntregas($this->alocacaoId, fn () => null);
 
         $this->assertEquals(10.0, (float) $viagem->fresh()->capacidade_m3);
         $this->assertEquals(10.0, Cronograma::findOrFail($this->cronogramaId)->volume_entregue);

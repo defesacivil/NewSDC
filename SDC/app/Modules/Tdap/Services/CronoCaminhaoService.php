@@ -279,12 +279,28 @@ class CronoCaminhaoService
     }
 
     /**
-     * Recalcula agua_entregue e vr_total com base nas viagens validadas.
-     * Chamado pelo CronoViagemService apos validar/rejeitar.
+     * Executa `$mudanca` (decidir ou excluir viagem) e atualiza agua_entregue e
+     * vr_total da alocacao pelas viagens aprovadas.
+     *
+     * O que o total gravado tem ALEM das viagens e volume trazido do sistema
+     * anterior sem a viagem correspondente. Ele e medido antes da mudanca e
+     * mantido depois: recalcular so pelas viagens apagava a entrega antiga na
+     * primeira decisao. Total menor que o das viagens nao e legado, e passa a
+     * valer a soma delas.
+     *
+     * Quem quer descartar o volume antigo usa tdap:recalcular-entregas, que
+     * deixa o antes e o depois no historico.
+     *
+     * @template T
+     *
+     * @param  \Closure(): T  $mudanca
+     * @return T
      */
-    public function recalcularEntregas(int $cronoCaminhaoId): void
+    public function recalcularEntregas(int $cronoCaminhaoId, \Closure $mudanca): mixed
     {
-        DB::transaction(function () use ($cronoCaminhaoId): void {
+        return DB::transaction(function () use ($cronoCaminhaoId, $mudanca): mixed {
+            // Trava antes de medir: duas decisoes na mesma alocacao nao podem
+            // partir do mesmo total.
             $cc = CronoCaminhao::query()
                 ->with(self::relacoesDaEntrega())
                 ->lockForUpdate()
@@ -292,12 +308,23 @@ class CronoCaminhaoService
 
             // Sem crono_caminhao correspondente: nada a recalcular.
             if ($cc === null) {
-                return;
+                return $mudanca();
+            }
+
+            $antes = $this->entregaCalculada($cc);
+            $resultado = $mudanca();
+
+            $entrega = [];
+            foreach ($this->entregaCalculada($cc) as $coluna => $dasViagens) {
+                $semViagem = max(0.0, (float) $cc->{$coluna} - $antes[$coluna]);
+                $entrega[$coluna] = round($dasViagens + $semViagem, 2);
             }
 
             // forceFill: agua_entregue e vr_total nao estao em $fillable
             // (sao derivados — somente este Service pode escreve-los).
-            $cc->forceFill($this->entregaCalculada($cc))->save();
+            $cc->forceFill($entrega)->save();
+
+            return $resultado;
         });
     }
 }
