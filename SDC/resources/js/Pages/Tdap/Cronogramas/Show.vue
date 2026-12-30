@@ -264,7 +264,7 @@
         <!-- Tramitacao (Acompanhamento): fase atual, acoes do responsavel e trilha. -->
         <div class="bg-white dark:bg-slate-900/40 rounded-xl p-6 border border-slate-200 dark:border-slate-700/40">
           <p class="text-sm text-slate-500 mb-3">Acompanhamento</p>
-          <CronogramaTramitacaoPanel :cronograma-id="c.id" />
+          <CronogramaTramitacaoPanel :cronograma-id="c.id" :registro="c" />
         </div>
         <div v-if="c.user" class="bg-white dark:bg-slate-900/40 rounded-xl p-6 border border-slate-200 dark:border-slate-700/40">
           <p class="text-sm text-slate-500">Criado por</p>

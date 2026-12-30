@@ -48,7 +48,7 @@
 
     <!-- Cards por APTIDAO, e nao por `ativo`: a flag de cadastro dizia "132
          ativos" enquanto so 2 veiculos podiam rodar. Clicar filtra a lista. -->
-    <div class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-6">
       <StatCard
         title="Total da frota"
         :value="estatisticas.total"
@@ -65,6 +65,15 @@
         subtitle="Vistoria vigente"
         clickable
         @click="filtrarPorVistoria('apto')"
+      />
+      <StatCard
+        title="Vistoria reprovada"
+        :value="estatisticas.vistoria_reprovada"
+        :icon="ClockIcon"
+        variant="danger"
+        subtitle="Precisa corrigir"
+        clickable
+        @click="filtrarPorVistoria('reprovada')"
       />
       <StatCard
         title="Vistoria vencida"
@@ -163,7 +172,7 @@
                         {{ Number(caminhao.capacidade_m3 || 0).toFixed(2) }}
                       </td>
                       <td class="px-4 py-4">
-                        <VistoriaProgressoBar :dias-restantes="caminhao.vistoria?.dias_restantes" />
+                        <VistoriaProgressoBar :dias-restantes="caminhao.vistoria?.dias_restantes" :reprovada="caminhao.situacao_vistoria === 'reprovada'" />
                         <p v-if="caminhao.vistoria" class="mt-1 text-xs text-slate-500 dark:text-slate-400">
                           {{ fmtDate(caminhao.vistoria.data) }}
                           <span v-if="caminhao.total_vistorias > 1" class="text-slate-400">· {{ caminhao.total_vistorias }} no histórico</span>
@@ -208,7 +217,7 @@
       </template>
 
       <template #mobile-c4="{ item: caminhao }">
-        <VistoriaProgressoBar :dias-restantes="caminhao.vistoria?.dias_restantes" />
+        <VistoriaProgressoBar :dias-restantes="caminhao.vistoria?.dias_restantes" :reprovada="caminhao.situacao_vistoria === 'reprovada'" />
         <span v-if="caminhao.vistoria" class="mt-1 block text-xs text-slate-500 dark:text-slate-400">
         {{ fmtDate(caminhao.vistoria.data) }}
         </span>
@@ -298,7 +307,7 @@ defineOptions({ layout: AuthenticatedLayout });
 
 const props = defineProps({
   caminhoes:    { type: Object, default: () => ({ data: [], meta: {} }) },
-  estatisticas: { type: Object, default: () => ({ total: 0, ativos: 0, aptos: 0, vistoria_vencida: 0, sem_vistoria: 0, capacidade_total_m3: 0, placas_duplicadas: 0 }) },
+  estatisticas: { type: Object, default: () => ({ total: 0, ativos: 0, aptos: 0, vistoria_reprovada: 0, vistoria_vencida: 0, sem_vistoria: 0, capacidade_total_m3: 0, placas_duplicadas: 0 }) },
   prestadores:  { type: Array, default: () => [] },
   filtros:      { type: Object, default: () => ({}) },
   canCreate:    { type: Boolean, default: false },

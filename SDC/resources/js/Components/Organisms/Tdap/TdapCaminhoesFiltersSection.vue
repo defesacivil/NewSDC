@@ -82,10 +82,11 @@ const statusOptions = [
   { value: '0', label: 'Inativos' },
 ];
 
-// Tres estados, e nao dois: "nunca vistoriado" pede cadastro e "vencida" pede
-// renovacao. Achatar em "nao apto" tira do operador o que fazer em seguida.
+// Quatro estados, e nao dois: "nunca vistoriado" pede cadastro, "reprovada" pede
+// conserto e "vencida" pede renovacao. Achatar em "nao apto" tira do operador o que fazer em seguida.
 const vistoriaOptions = [
   { value: 'apto', label: 'Aptos (vigente)' },
+  { value: 'reprovada', label: 'Vistoria reprovada' },
   { value: 'vencida', label: 'Vistoria vencida' },
   { value: 'sem_vistoria', label: 'Sem vistoria' },
 ];

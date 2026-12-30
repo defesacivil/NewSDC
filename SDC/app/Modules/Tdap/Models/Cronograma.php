@@ -215,7 +215,27 @@ class Cronograma extends Model
 
     public function getDtInicioEfetivaAttribute(): ?\Carbon\Carbon
     {
-        return $this->dt_inicio_prorrogacao ?? $this->dt_inicio;
+        // Prorrogar ESTENDE o prazo: o cronograma continua comecando na data
+        // original. Devolver o inicio da prorrogacao punha todas as viagens do
+        // primeiro periodo "fora da vigencia" e o relatorio perdia o comeco.
+        return $this->dt_inicio ?? $this->dt_inicio_prorrogacao;
+    }
+
+    /**
+     * O dia cai no periodo original ou no da prorrogacao?
+     *
+     * Sao dois periodos, e nao um intervalo unico: 27 das 30 prorrogacoes do
+     * acervo comecam dias depois do fim original, e esses dias ficaram sem
+     * contrato. Data ausente nao limita.
+     */
+    public function vigenteEm(\Carbon\CarbonInterface $data): bool
+    {
+        $dia = $data->toDateString();
+        $dentro = static fn (?\Carbon\Carbon $de, ?\Carbon\Carbon $ate): bool => ($de === null || $dia >= $de->toDateString())
+            && ($ate === null || $dia <= $ate->toDateString());
+
+        return $dentro($this->dt_inicio, $this->dt_final)
+            || ($this->dt_inicio_prorrogacao !== null && $dentro($this->dt_inicio_prorrogacao, $this->dt_final_prorrogacao));
     }
 
     public function getDtFinalEfetivaAttribute(): ?\Carbon\Carbon

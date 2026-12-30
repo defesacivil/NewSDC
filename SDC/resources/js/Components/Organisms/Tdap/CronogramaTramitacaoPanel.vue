@@ -195,6 +195,8 @@ import ArchiveBoxIcon from '@/Components/Icons/ArchiveBoxIcon.vue';
 
 const props = defineProps({
   cronogramaId: { type: Number, required: true },
+  /** O registro exibido pela pagina: ao mudar (alocar, prorrogar...), as acoes liberadas sao relidas. */
+  registro: { type: Object, default: null },
 });
 
 const emit = defineEmits(['tramitado']);
@@ -230,7 +232,12 @@ function estiloDaAcao(acao) {
   return ESTILO_DA_ACAO[acao] ?? { rotulo: 'Evento', variant: 'default', cor: 'bg-slate-600 text-white', icone: ExclamationTriangleIcon };
 }
 
+let leitura = 0;
+
 async function carregar() {
+  // So a ultima leitura vale: tramitar tambem troca o registro da pagina, e a
+  // resposta atrasada devolveria a fase anterior.
+  const atual = ++leitura;
   carregando.value = true;
   erro.value = '';
   try {
@@ -238,16 +245,20 @@ async function carregar() {
       headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    detalhe.value = await res.json();
+    const dados = await res.json();
+    if (atual === leitura) detalhe.value = dados;
   } catch (_) {
-    erro.value = 'Não foi possível carregar o acompanhamento.';
+    if (atual === leitura) erro.value = 'Não foi possível carregar o acompanhamento.';
   } finally {
-    carregando.value = false;
+    if (atual === leitura) carregando.value = false;
   }
 }
 
 onMounted(carregar);
-watch(() => props.cronogramaId, () => { detalhe.value = null; carregar(); });
+watch([() => props.cronogramaId, () => props.registro], ([id], [idAnterior]) => {
+  if (id !== idAnterior) detalhe.value = null;
+  carregar();
+});
 
 function classeDoPasso(f) {
   const atual = detalhe.value.fase.ordem;

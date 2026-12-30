@@ -776,7 +776,7 @@
 
       <div class="nav-section">
         <NavItem
-          v-if="_routes.hasTdapDashboard"
+          v-if="_routes.hasTdapDashboard && podeVerTdap.dashboard"
           :href="route('tdap.dashboard')"
           :active="isRouteActive('tdap.dashboard')"
           icon="dot"
@@ -786,7 +786,7 @@
           Dashboard
         </NavItem>
         <NavItem
-          v-if="_routes.hasTdapPrestadores"
+          v-if="_routes.hasTdapPrestadores && podeVerTdap.prestadores"
           :href="route('tdap.prestadores.index')"
           :active="isRouteActive('tdap.prestadores.*')"
           icon="dot"
@@ -805,7 +805,7 @@
              prefixos separados; agora `tdap.frota.*` cobre as duas, que e o
              sentido da fusao. -->
         <NavItem
-          v-if="_routes.hasTdapFrota"
+          v-if="_routes.hasTdapFrota && podeVerTdap.frota"
           :href="route('tdap.frota.index')"
           :active="isRouteActive('tdap.frota.*')"
           icon="dot"
@@ -815,7 +815,7 @@
           Frota e Vistorias
         </NavItem>
         <NavItem
-          v-if="_routes.hasTdapAtas"
+          v-if="_routes.hasTdapAtas && podeVerTdap.atas"
           :href="route('tdap.atas.index')"
           :active="isRouteActive('tdap.atas.*')"
           icon="dot"
@@ -825,7 +825,7 @@
           Atas
         </NavItem>
         <NavItem
-          v-if="_routes.hasTdapLotes"
+          v-if="_routes.hasTdapLotes && podeVerTdap.lotes"
           :href="route('tdap.lotes.index')"
           :active="isRouteActive('tdap.lotes.*')"
           icon="dot"
@@ -835,7 +835,7 @@
           Lotes
         </NavItem>
         <NavItem
-          v-if="_routes.hasTdapCronogramas"
+          v-if="_routes.hasTdapCronogramas && podeVerTdap.cronogramas"
           :href="route('tdap.cronogramas.index')"
           :active="isRouteActive('tdap.cronogramas.*')"
           icon="dot"
@@ -869,7 +869,7 @@
           Confirmar recebimento
         </NavItem>
         <NavItem
-          v-if="_routes.hasTdapViagensPendentes"
+          v-if="_routes.hasTdapViagensPendentes && podeVerTdap.viagensPendentes"
           :href="route('tdap.viagens.pendentes')"
           :active="isRouteActive('tdap.viagens.pendentes')"
           icon="dot"
@@ -879,7 +879,7 @@
           Viagens pendentes
         </NavItem>
         <NavItem
-          v-if="_routes.hasTdapHistoricos"
+          v-if="_routes.hasTdapHistoricos && podeVerTdap.historico"
           :href="route('tdap.historicos.index')"
           :active="isRouteActive('tdap.historicos.*')"
           icon="dot"
@@ -1159,6 +1159,7 @@ const {
   canSeeNotasTecnicas,
   podeConfirmarViagens,
   podeVerAcompanhamento,
+  podeVerTdap,
   canSeeTdap,
   canSeeCisterna,
   canSeeInventario,

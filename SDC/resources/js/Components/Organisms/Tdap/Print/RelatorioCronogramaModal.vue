@@ -125,7 +125,10 @@ function dash(v) {
                 <td class="field-label" width="20%">MUNICIPIO</td>
                 <td class="field-value" width="30%">{{ municipio }}</td>
                 <td class="field-label" width="20%">VIGENCIA</td>
-                <td class="field-value" width="30%">{{ periodo(c.dt_inicio_efetiva ?? c.dt_inicio, c.dt_final_efetiva ?? c.dt_final) }}</td>
+                <td class="field-value" width="30%">
+                  {{ periodo(c.dt_inicio, c.dt_final) }}
+                  <template v-if="c.dt_inicio_prorrogacao"><br>Prorrogacao: {{ periodo(c.dt_inicio_prorrogacao, c.dt_final_prorrogacao) }}</template>
+                </td>
               </tr>
               <tr>
                 <td class="field-label">PRESTADOR</td>

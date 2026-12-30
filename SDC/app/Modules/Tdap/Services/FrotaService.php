@@ -9,7 +9,6 @@ use App\Modules\Tdap\Enums\ParecerVistoria;
 use App\Modules\Tdap\Models\Caminhao;
 use App\Modules\Tdap\Models\Cronograma;
 use App\Modules\Tdap\Models\Vistoria;
-use App\Modules\Tdap\Support\VigenciaVistoria;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -77,7 +76,9 @@ class FrotaService
                 match ($situacao) {
                     // Apto = o criterio real de operacao, nao a flag `ativo`.
                     'apto'         => $q->whereHas('vistoriaVigente'),
-                    'vencida'      => $q->whereDoesntHave('vistoriaVigente')->whereHas('vistorias'),
+                    'reprovada'    => $q->whereDoesntHave('vistoriaVigente')->whereIn('tdap_caminhoes.id', $this->placasReprovadas()),
+                    'vencida'      => $q->whereDoesntHave('vistoriaVigente')->whereHas('vistorias')
+                        ->whereNotIn('tdap_caminhoes.id', $this->placasReprovadas()),
                     'sem_vistoria' => $q->whereDoesntHave('vistorias'),
                     default        => null,
                 };
@@ -86,43 +87,57 @@ class FrotaService
     }
 
     /**
-     * Contadores da frota pelo criterio de APTIDAO, em uma consulta.
+     * Caminhoes cuja vistoria mais recente e reprovada (mesma ordem de
+     * Caminhao::ultimaVistoria: data e, no empate, o id).
+     */
+    private function placasReprovadas(): \Illuminate\Database\Query\Builder
+    {
+        $ultimas = DB::table('tdap_vistorias')
+            ->selectRaw('DISTINCT ON (placa_id) placa_id, parecer')
+            ->whereNull('deleted_at')
+            ->whereNotNull('placa_id')
+            ->orderBy('placa_id')->orderByDesc('data')->orderByDesc('id');
+
+        return DB::query()->fromSub($ultimas, 'u')
+            ->where('u.parecer', ParecerVistoria::Reprovada->value)
+            ->select('u.placa_id');
+    }
+
+    /**
+     * Contadores da frota pelo criterio de APTIDAO.
      *
      * @return array<string, int|float>
      */
     public function obterEstatisticasDaFrota(): array
     {
-        // Mesma borda do accessor e do scope -- este SQL cru era a quarta copia
-        // da regra de vigencia, e a que ninguem lembrava de atualizar.
-        $vigenciaDesde = VigenciaVistoria::dataLimite()->toDateString();
-        $aprovada = ParecerVistoria::Aprovada->value;
-
         $row = Caminhao::query()
             ->selectRaw('
                 COUNT(*) AS total,
                 COUNT(*) FILTER (WHERE ativo = TRUE) AS ativos,
                 COALESCE(SUM(capacidade_m3) FILTER (WHERE ativo = TRUE), 0) AS capacidade_total_m3
             ')
-            ->selectRaw('COUNT(*) FILTER (WHERE EXISTS (
-                SELECT 1 FROM tdap_vistorias v
-                WHERE v.placa_id = tdap_caminhoes.id AND v.deleted_at IS NULL
-                  AND v.parecer = ? AND v.data >= ?
-            )) AS aptos', [$aprovada, $vigenciaDesde])
             ->selectRaw('COUNT(*) FILTER (WHERE NOT EXISTS (
                 SELECT 1 FROM tdap_vistorias v WHERE v.placa_id = tdap_caminhoes.id AND v.deleted_at IS NULL
             )) AS sem_vistoria', [])
             ->first();
 
         $total = (int) ($row->total ?? 0);
-        $aptos = (int) ($row->aptos ?? 0);
+        // A mesma relacao da lista e do filtro. O SQL proprio que havia aqui
+        // contava como apto quem foi reprovado depois de uma aprovada vigente.
+        $aptos = Caminhao::query()->whereHas('vistoriaVigente')->count();
         $semVistoria = (int) ($row->sem_vistoria ?? 0);
+        $reprovadas = Caminhao::query()
+            ->whereDoesntHave('vistoriaVigente')
+            ->whereIn('tdap_caminhoes.id', $this->placasReprovadas())
+            ->count();
 
         return [
             'total'               => $total,
             'ativos'              => (int) ($row->ativos ?? 0),
             'aptos'               => $aptos,
-            // Vencida = tem historico de vistoria, mas nenhuma vigente.
-            'vistoria_vencida'    => max(0, $total - $aptos - $semVistoria),
+            'vistoria_reprovada'  => $reprovadas,
+            // Vencida = tem historico, nenhuma vigente e a ultima nao e reprovada.
+            'vistoria_vencida'    => max(0, $total - $aptos - $semVistoria - $reprovadas),
             'sem_vistoria'        => $semVistoria,
             'capacidade_total_m3' => (float) ($row->capacidade_total_m3 ?? 0),
             'placas_duplicadas'   => $this->contarPlacasDuplicadas(),
@@ -182,11 +197,15 @@ class FrotaService
         })->all();
     }
 
-    /** Mesmos tres estados da tela, escritos por extenso para o CSV. */
+    /** Mesmos estados da tela, escritos por extenso para o CSV. */
     private function rotuloDaSituacao(Caminhao $caminhao): string
     {
         if ($caminhao->vistoriaVigente !== null) {
             return 'Apto';
+        }
+
+        if ($caminhao->ultimaVistoria?->parecer === ParecerVistoria::Reprovada) {
+            return 'Reprovada';
         }
 
         return $caminhao->ultimaVistoria !== null ? 'Vencida' : 'Sem vistoria';

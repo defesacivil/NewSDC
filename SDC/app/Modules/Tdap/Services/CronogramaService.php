@@ -152,7 +152,8 @@ class CronogramaService
             'Numero'                 => $c->numero,
             'Estado'                 => $c->estado,
             'Vigencia Inicio'        => $c->dt_inicio?->format('d/m/Y'),
-            'Vigencia Fim'           => $c->dt_final?->format('d/m/Y'),
+            // Fim ja com a prorrogacao, como na ficha e no dashboard.
+            'Vigencia Fim'           => $c->dt_final_efetiva?->format('d/m/Y'),
             'Ata'                    => $c->ata?->numero,
             'Lote'                   => $c->lote?->numero,
             'Municipio'              => $c->municipio?->nome,

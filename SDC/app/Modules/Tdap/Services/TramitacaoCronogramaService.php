@@ -280,7 +280,7 @@ class TramitacaoCronogramaService
             ->when($filtros['search'] ?? null, fn ($q, $termo) => $this->buscaAmpla($q, (string) $termo))
             // Vigencia que cruza a janela pedida (com a prorrogacao, se houver).
             ->when($filtros['vigencia_de'] ?? null, fn ($q, $d) => $q->whereRaw('COALESCE(dt_final_prorrogacao, dt_final) >= ?', [(string) $d]))
-            ->when($filtros['vigencia_ate'] ?? null, fn ($q, $d) => $q->whereRaw('COALESCE(dt_inicio_prorrogacao, dt_inicio) <= ?', [(string) $d]))
+            ->when($filtros['vigencia_ate'] ?? null, fn ($q, $d) => $q->whereDate('dt_inicio', '<=', (string) $d))
             ->when(($filtros['caminhoes'] ?? null) === 'com', fn ($q) => $q->has('caminhoes'))
             ->when(($filtros['caminhoes'] ?? null) === 'sem', fn ($q) => $q->doesntHave('caminhoes'))
             ->when(

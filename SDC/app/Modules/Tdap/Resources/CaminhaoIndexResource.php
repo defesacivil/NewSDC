@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Tdap\Resources;
 
+use App\Modules\Tdap\Enums\ParecerVistoria;
 use App\Modules\Tdap\Models\Vistoria;
 use App\Modules\Tdap\Support\Documento;
 use App\Modules\Tdap\Support\VigenciaVistoria;
@@ -67,22 +68,29 @@ class CaminhaoIndexResource extends JsonResource
                 'lacre'          => $ultima->lacre,
                 // Dias ate o fim dos 12 meses de vigencia, no mesmo contrato
                 // assinado que o resto do modulo usa: negativo = vencida.
+                //
+                // Reprovada nao tem prazo (null): contar 12 meses a partir dela
+                // mostrava "365d restantes" num caminhao que nao pode rodar.
                 'dias_restantes' => $this->diasDeVigenciaRestantes($ultima),
             ] : null,
         ];
     }
 
     /**
-     * `apto` | `vencida` | `sem_vistoria`.
+     * `apto` | `reprovada` | `vencida` | `sem_vistoria`.
      *
-     * Tres estados, e nao dois: um caminhao sem vistoria nenhuma e um cuja
-     * vistoria venceu exigem acoes diferentes -- cadastrar e renovar. Tratar os
-     * dois como "nao apto" esconde essa diferenca de quem vai agir.
+     * Um caminhao sem vistoria, um reprovado e um cuja vistoria venceu exigem
+     * acoes diferentes -- cadastrar, corrigir o veiculo e renovar. Tratar todos
+     * como "nao apto" esconde essa diferenca de quem vai agir.
      */
     private function situacaoDaVistoria(): string
     {
         if ($this->relationLoaded('vistoriaVigente') && $this->vistoriaVigente !== null) {
             return 'apto';
+        }
+
+        if ($this->relationLoaded('ultimaVistoria') && $this->ultimaVistoria?->parecer === ParecerVistoria::Reprovada) {
+            return 'reprovada';
         }
 
         $temHistorico = $this->relationLoaded('ultimaVistoria')
@@ -101,6 +109,8 @@ class CaminhaoIndexResource extends JsonResource
      */
     private function diasDeVigenciaRestantes(Vistoria $vistoria): ?int
     {
-        return VigenciaVistoria::diasRestantes($vistoria->data);
+        return $vistoria->parecer === ParecerVistoria::Reprovada
+            ? null
+            : VigenciaVistoria::diasRestantes($vistoria->data);
     }
 }

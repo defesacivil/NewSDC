@@ -232,4 +232,63 @@ class TdapAcoesDaFichaTest extends TestCase
                 ->where('vistoria.data', now()->toDateString()));
         }
     }
+
+    /* ------------------------------------------- vigencia prorrogada */
+
+    /** Original e prorrogacao sao dois periodos: so o intervalo entre eles fica fora. */
+    public function test_vigencia_prorrogada_mantem_o_periodo_original(): void
+    {
+        DB::table('tdap_cronogramas')->where('id', $this->cronogramaId)->update([
+            'dt_inicio' => now()->subDays(30)->toDateString(), 'dt_final' => now()->subDays(20)->toDateString(),
+            'dt_inicio_prorrogacao' => now()->subDays(10)->toDateString(), 'dt_final_prorrogacao' => now()->addDays(5)->toDateString(),
+        ]);
+        $esperado = [31 => true, 30 => false, 20 => false, 19 => true, 11 => true, 10 => false, 1 => false];
+        $ids = [];
+        foreach ($esperado as $diasAtras => $fora) {
+            $ids[$diasAtras] = $this->viagem();
+            DB::table('tdap_crono_viagens')->where('id', $ids[$diasAtras])->update(['data_registro' => now()->subDays($diasAtras)]);
+        }
+
+        foreach ($esperado as $diasAtras => $fora) {
+            $viagem = CronoViagem::with('cronoCaminhao.cronograma', 'cronoCaminhao.caminhao')->findOrFail($ids[$diasAtras]);
+            $this->assertSame($fora, \App\Modules\Tdap\Resources\CronoViagemResource::make($viagem)->resolve()['fora_da_vigencia'], "{$diasAtras} dias atras");
+        }
+
+        $cronograma = Cronograma::findOrFail($this->cronogramaId);
+        $this->assertSame(now()->subDays(30)->toDateString(), $cronograma->dt_inicio_efetiva->toDateString());
+        $this->assertSame(now()->addDays(5)->toDateString(), $cronograma->dt_final_efetiva->toDateString());
+    }
+
+    /* ---------------------------------------------- vistoria na frota */
+
+    public function test_frota_distingue_reprovada_de_vencida(): void
+    {
+        $this->actingAs($this->admin());
+        $caminhao = DB::table('tdap_crono_caminhoes')->where('id', $this->alocacaoId)->value('caminhao_id');
+        $placa = DB::table('tdap_caminhoes')->where('id', $caminhao)->value('placa');
+        $linha = fn (string $situacao) => collect($this->get(route('tdap.frota.index', ['search' => $placa, 'vistoria' => $situacao]))->assertOk()
+            ->viewData('page')['props']['caminhoes']['data'])->firstWhere('id', $caminhao);
+        $contar = fn (): array => app(\App\Modules\Tdap\Services\FrotaService::class)->obterEstatisticasDaFrota();
+        $antes = $contar();
+
+        // Uma reprovacao mais nova derruba a aprovada que ainda estava no prazo.
+        DB::table('tdap_vistorias')->where('placa_id', $caminhao)->update(['data' => now()->subDays(100)->toDateString()]);
+        $this->assertEqualsWithDelta(265, $linha('apto')['vistoria']['dias_restantes'], 1);
+        DB::table('tdap_vistorias')->insert(['nome' => 'V2', 'placa_id' => $caminhao, 'data' => now()->toDateString(), 'capacidade' => 10, 'parecer' => 'reprovada', 'created_at' => now(), 'updated_at' => now()]);
+        $reprovado = $linha('reprovada');
+        $this->assertSame('reprovada', $reprovado['situacao_vistoria']);
+        $this->assertNull($reprovado['vistoria']['dias_restantes']);
+        $this->assertNull($linha('vencida'));
+        $this->assertNull($linha('apto'));
+        $depois = $contar();
+        $this->assertSame($antes['aptos'] - 1, $depois['aptos']);
+        $this->assertSame($antes['vistoria_reprovada'] + 1, $depois['vistoria_reprovada']);
+        $this->assertSame($antes['vistoria_vencida'], $depois['vistoria_vencida']);
+
+        // Sem a reprovada, sobra a aprovada, agora fora do prazo: vencida.
+        DB::table('tdap_vistorias')->where('placa_id', $caminhao)->where('parecer', 'aprovada')->update(['data' => now()->subYears(2)->toDateString()]);
+        DB::table('tdap_vistorias')->where('placa_id', $caminhao)->where('parecer', 'reprovada')->update(['deleted_at' => now()]);
+        $this->assertSame('vencida', $linha('vencida')['situacao_vistoria']);
+        $this->assertNull($linha('reprovada'));
+    }
 }

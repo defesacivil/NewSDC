@@ -93,7 +93,7 @@
               <span class="w-1.5 h-1.5 rounded-full mr-1.5 bg-blue-500"></span>
               Vigente (≤ 12 meses)
             </span>
-            <span v-else class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+            <span v-else-if="v.parecer === 'aprovada'" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
               Expirada
             </span>
           </div>

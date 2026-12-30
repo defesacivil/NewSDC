@@ -184,20 +184,23 @@ export function useAcessoMenu() {
   const podeConfirmarViagens = computed(() => hasPermission(['tdap.viagens.confirmar', 'tdap.viagens.reprovar']));
   const podeVerAcompanhamento = computed(() => hasPermission(['tdap.acompanhamento.view']));
 
-  const canSeeTdap = computed(() => {
-    return hasPermission([
-      'tdap.dashboard.view',
-      'tdap.prestadores.view',
-      'tdap.caminhoes.view',
-      'tdap.atas.view',
-      'tdap.lotes.view',
-      'tdap.cronogramas.view',
-      'tdap.acompanhamento.view',
-      'tdap.viagens.view',
-      'tdap.vistorias.view',
-      'tdap.historico.view',
-    ]);
-  });
+  // Cada item cobra a permissao da propria rota (routes/modules/tdap.php): o
+  // menu mostrava os dez a quem visse qualquer um, e o COMPDEC caia em 403.
+  const podeVerTdap = computed(() => ({
+    dashboard: hasPermission(['tdap.dashboard.view']),
+    prestadores: hasPermission(['tdap.prestadores.view']),
+    frota: hasPermission(['tdap.caminhoes.view']),
+    atas: hasPermission(['tdap.atas.view']),
+    lotes: hasPermission(['tdap.lotes.view']),
+    cronogramas: hasPermission(['tdap.cronogramas.view']),
+    viagensPendentes: hasPermission(['tdap.viagens.validar']),
+    historico: hasPermission(['tdap.historico.view']),
+  }));
+
+  // O grupo aparece quando ha ao menos um item dentro dele.
+  const canSeeTdap = computed(() => podeVerAcompanhamento.value
+    || podeConfirmarViagens.value
+    || Object.values(podeVerTdap.value).some(Boolean));
 
   const canSeeCisterna = computed(() => {
     return hasPermission(['cisternas.beneficiarios.view']);
@@ -328,6 +331,7 @@ export function useAcessoMenu() {
     canSeeNotasTecnicas,
     podeConfirmarViagens,
     podeVerAcompanhamento,
+    podeVerTdap,
     canSeeTdap,
     canSeeCisterna,
     canSeeInventario,

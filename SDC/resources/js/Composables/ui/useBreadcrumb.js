@@ -325,7 +325,8 @@ export function useBreadcrumb() {
         }
 
         const inicio = { label: 'Início', route: 'dashboard' };
-        const tdap = { label: 'TDAP', route: 'tdap.dashboard' };
+        // Sem acesso ao painel (COMPDEC), o degrau fica sem link: levaria a 403.
+        const tdap = { label: 'TDAP', route: canAny(['tdap.dashboard.view']) ? 'tdap.dashboard' : null };
 
         // Os resources do modulo chegam ora embrulhados em `data`, ora nao,
         // conforme a pagina use `Resource::make` ou o array cru.

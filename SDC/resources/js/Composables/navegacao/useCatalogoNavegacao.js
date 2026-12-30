@@ -40,7 +40,7 @@ export function useCatalogoNavegacao() {
 
   const itens = computed(() => {
     const humanitaria = a.canSeeAjudaHumanitaria.value && r.hasHumanitaria;
-    const tdap = a.canSeeTdap.value;
+    const tdap = a.podeVerTdap.value;
     const estoque = a.canSeeEstoque.value;
     const permissionamento = rotaOu('admin.permissions.users.index')
       ?? rotaOu('admin.permissions.roles.index')
@@ -90,16 +90,16 @@ export function useCatalogoNavegacao() {
       entrada(!!page.props?.rankingDisponivel && r.hasRanking, 'nav_ranking', 'Ranking', 'Pontos por entregas e placar', 'Módulos', rotaOu('ranking.index'), 'trophy', ['ranking', 'pontos', 'placar', 'faixa']),
       entrada(a.canRevisarCamadas.value && r.hasGeoespacialRevisao, 'nav_revisar_camadas', 'Revisar Camadas', 'Aprovar camadas enviadas pelos municípios', 'Módulos', r.hasGeoespacialRevisao ? route('geoespacial.revisao', undefined, false) : null, 'map', ['revisar', 'camada', 'aprovar', 'mapa']),
       entrada(a.canSeeSismos.value && r.hasSismos, 'nav_sismos', 'Sismos', 'Tremores de terra registrados', 'Módulos', r.hasSismos ? route('sismos.index', undefined, false) : null, 'globe', ['sismo', 'terremoto', 'tremor', 'abalo']),
-      entrada(tdap && r.hasTdapDashboard, 'nav_tdap_dash', 'Painel do TDAP', 'Transporte de Água Potável', 'TDAP', rotaOu('tdap.dashboard'), 'truck', ['tdap', 'agua', 'caminhao', 'pipa', 'painel']),
-      entrada(tdap && r.hasTdapPrestadores, 'nav_tdap_prest', 'Prestadores do TDAP', 'Empresas e motoristas', 'TDAP', rotaOu('tdap.prestadores.index'), 'truck', ['prestador', 'empresa', 'motorista', 'tdap']),
-      entrada(tdap && r.hasTdapFrota, 'nav_tdap_frota', 'Frota e Vistorias', 'Caminhões do TDAP', 'TDAP', rotaOu('tdap.frota.index'), 'truck', ['frota', 'caminhao', 'vistoria', 'tdap']),
-      entrada(tdap && r.hasTdapAtas, 'nav_tdap_atas', 'Atas do TDAP', 'Atas de registro de preço', 'TDAP', rotaOu('tdap.atas.index'), 'truck', ['ata', 'registro', 'preco', 'tdap']),
-      entrada(tdap && r.hasTdapLotes, 'nav_tdap_lotes', 'Lotes do TDAP', 'Lotes das atas', 'TDAP', rotaOu('tdap.lotes.index'), 'truck', ['lote', 'tdap']),
-      entrada(tdap && r.hasTdapCronogramas, 'nav_tdap_cron', 'Cronogramas do TDAP', 'Viagens planejadas por município', 'TDAP', rotaOu('tdap.cronogramas.index'), 'truck', ['cronograma', 'viagem', 'tdap']),
-      entrada(tdap && r.hasTdapAcompanhamento && a.podeVerAcompanhamento.value, 'nav_tdap_acomp', 'Acompanhamento do TDAP', 'Tramitação dos cronogramas', 'TDAP', rotaOu('tdap.acompanhamento.index'), 'truck', ['acompanhamento', 'tramitacao', 'analise', 'aprovacao', 'tdap']),
-      entrada(tdap && r.hasTdapViagensConfirmacao && a.podeConfirmarViagens.value, 'nav_tdap_confirmar', 'Confirmar Recebimento', 'Viagens do TDAP a confirmar', 'TDAP', rotaOu('tdap.viagens.confirmacao'), 'truck', ['confirmar', 'recebimento', 'viagem', 'tdap']),
-      entrada(tdap && r.hasTdapViagensPendentes, 'nav_tdap_pend', 'Viagens Pendentes', 'Viagens do TDAP sem fechamento', 'TDAP', rotaOu('tdap.viagens.pendentes'), 'truck', ['viagem', 'pendente', 'tdap']),
-      entrada(tdap && r.hasTdapHistoricos, 'nav_tdap_hist', 'Histórico do TDAP', 'Registro das mudanças', 'TDAP', rotaOu('tdap.historicos.index'), 'truck', ['historico', 'log', 'tdap']),
+      entrada(tdap.dashboard && r.hasTdapDashboard, 'nav_tdap_dash', 'Painel do TDAP', 'Transporte de Água Potável', 'TDAP', rotaOu('tdap.dashboard'), 'truck', ['tdap', 'agua', 'caminhao', 'pipa', 'painel']),
+      entrada(tdap.prestadores && r.hasTdapPrestadores, 'nav_tdap_prest', 'Prestadores do TDAP', 'Empresas e motoristas', 'TDAP', rotaOu('tdap.prestadores.index'), 'truck', ['prestador', 'empresa', 'motorista', 'tdap']),
+      entrada(tdap.frota && r.hasTdapFrota, 'nav_tdap_frota', 'Frota e Vistorias', 'Caminhões do TDAP', 'TDAP', rotaOu('tdap.frota.index'), 'truck', ['frota', 'caminhao', 'vistoria', 'tdap']),
+      entrada(tdap.atas && r.hasTdapAtas, 'nav_tdap_atas', 'Atas do TDAP', 'Atas de registro de preço', 'TDAP', rotaOu('tdap.atas.index'), 'truck', ['ata', 'registro', 'preco', 'tdap']),
+      entrada(tdap.lotes && r.hasTdapLotes, 'nav_tdap_lotes', 'Lotes do TDAP', 'Lotes das atas', 'TDAP', rotaOu('tdap.lotes.index'), 'truck', ['lote', 'tdap']),
+      entrada(tdap.cronogramas && r.hasTdapCronogramas, 'nav_tdap_cron', 'Cronogramas do TDAP', 'Viagens planejadas por município', 'TDAP', rotaOu('tdap.cronogramas.index'), 'truck', ['cronograma', 'viagem', 'tdap']),
+      entrada(r.hasTdapAcompanhamento && a.podeVerAcompanhamento.value, 'nav_tdap_acomp', 'Acompanhamento do TDAP', 'Tramitação dos cronogramas', 'TDAP', rotaOu('tdap.acompanhamento.index'), 'truck', ['acompanhamento', 'tramitacao', 'analise', 'aprovacao', 'tdap']),
+      entrada(r.hasTdapViagensConfirmacao && a.podeConfirmarViagens.value, 'nav_tdap_confirmar', 'Confirmar Recebimento', 'Viagens do TDAP a confirmar', 'TDAP', rotaOu('tdap.viagens.confirmacao'), 'truck', ['confirmar', 'recebimento', 'viagem', 'tdap']),
+      entrada(tdap.viagensPendentes && r.hasTdapViagensPendentes, 'nav_tdap_pend', 'Viagens Pendentes', 'Viagens do TDAP sem fechamento', 'TDAP', rotaOu('tdap.viagens.pendentes'), 'truck', ['viagem', 'pendente', 'tdap']),
+      entrada(tdap.historico && r.hasTdapHistoricos, 'nav_tdap_hist', 'Histórico do TDAP', 'Registro das mudanças', 'TDAP', rotaOu('tdap.historicos.index'), 'truck', ['historico', 'log', 'tdap']),
       entrada(a.canSeeInventarioEquipamentos.value, 'nav_inv_equip', 'Equipamentos', 'Inventário de equipamentos', 'Inventário', rotaOu('inventario.index'), 'desktop', ['equipamento', 'patrimonio', 'inventario']),
       entrada(a.canSeeInventario.value, 'nav_inv_estacoes', 'Estações de Trabalho', 'Inventário', 'Inventário', '/inventario/estacoes', 'desktop', ['estacao', 'computador', 'mesa', 'inventario']),
       entrada(a.canSeeMovimentacoes.value, 'nav_inv_mov', 'Movimentações do Inventário', 'Empréstimos e devoluções', 'Inventário', '/inventario/movimentacoes', 'desktop', ['emprestimo', 'devolucao', 'movimentacao', 'inventario']),

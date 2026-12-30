@@ -62,7 +62,10 @@ class Caminhao extends Model
     }
 
     /**
-     * Vistoria aprovada vigente (<= 12 meses), mais recente.
+     * A vistoria mais recente, se aprovada e vigente (<= 12 meses).
+     *
+     * latestOfMany escolhe a mais nova ANTES do filtro de parecer: uma
+     * reprovacao posterior derruba a aprovada anterior, e e assim que deve ser.
      *
      * A borda sai de VigenciaVistoria, a mesma que Vistoria::scopeVigente e o
      * accessor usam -- antes este `whereDate` era uma quarta copia da regra.
@@ -76,7 +79,8 @@ class Caminhao extends Model
     }
 
     /**
-     * Vistoria aprovada mais recente, vigente ou nao.
+     * A vistoria mais recente, se aprovada -- vigente ou nao. Reprovacao
+     * posterior a derruba, como em vistoriaVigente().
      *
      * E a que o guard de ativacao do cronograma precisa avaliar: a pergunta la
      * nao e "esta vigente hoje" e sim "cobre o fim do cronograma", e so a

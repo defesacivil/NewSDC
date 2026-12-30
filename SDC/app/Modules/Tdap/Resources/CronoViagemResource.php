@@ -133,11 +133,6 @@ class CronoViagemResource extends JsonResource
             return false;
         }
 
-        $dia = $this->data_registro->copy()->startOfDay();
-        $inicio = $cronograma->dt_inicio_efetiva?->copy()->startOfDay();
-        $fim = $cronograma->dt_final_efetiva?->copy()->startOfDay();
-
-        return ($inicio !== null && $dia->lessThan($inicio))
-            || ($fim !== null && $dia->greaterThan($fim));
+        return ! $cronograma->vigenteEm($this->data_registro);
     }
 }

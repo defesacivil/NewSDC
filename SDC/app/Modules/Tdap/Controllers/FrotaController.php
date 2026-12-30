@@ -46,7 +46,7 @@ class FrotaController extends Controller
      *
      * @var array<int, string>
      */
-    private const SITUACOES_DE_VISTORIA = ['apto', 'vencida', 'sem_vistoria'];
+    private const SITUACOES_DE_VISTORIA = ['apto', 'reprovada', 'vencida', 'sem_vistoria'];
 
     /** Teto de itens por pagina: `?per_page=100000` puxava a frota inteira. */
     private const POR_PAGINA_MAX = 100;
