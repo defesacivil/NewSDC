@@ -416,9 +416,10 @@ class CronoViagemService
                 $viagem->forceFill($this->valoresDaAprovacao($viagem->crono_caminhao_id));
             }
 
-            // Grava a decisao e atualiza os agregados do CronoCaminhao parent,
-            // sem perder o volume importado que nao tem viagem.
-            $this->cronoCaminhaoService->recalcularEntregas($viagem->crono_caminhao_id, fn () => $viagem->save());
+            $viagem->save();
+
+            // Recalcula agregados do CronoCaminhao parent
+            $this->cronoCaminhaoService->recalcularEntregas($viagem->crono_caminhao_id);
 
             if ($aprovada) {
                 $this->publicarViagemValidada($viagem);
@@ -462,10 +463,11 @@ class CronoViagemService
                 throw new \DomainException($motivo);
             }
 
-            return $this->cronoCaminhaoService->recalcularEntregas(
-                $viagem->crono_caminhao_id,
-                fn () => (bool) $viagem->delete(),
-            );
+            $cronoCaminhaoId = $viagem->crono_caminhao_id;
+            $ok = (bool) $viagem->delete();
+            $this->cronoCaminhaoService->recalcularEntregas($cronoCaminhaoId);
+
+            return $ok;
         });
     }
 

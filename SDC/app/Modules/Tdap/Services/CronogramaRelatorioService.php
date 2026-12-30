@@ -66,11 +66,10 @@ class CronogramaRelatorioService
         $aprovadas = $viagens->where('status', 'aprovada');
         $m3Aprovado = round((float) $aprovadas->sum('m3'), 2);
 
-        // Total gravado nos caminhoes, o mesmo da ficha. Nos cronogramas trazidos
-        // do sistema anterior ele inclui entregas sem viagem importada, entao pode
-        // diferir da soma das viagens: o relatorio mostra os dois, nunca o
-        // percentual de um ao lado do volume do outro.
-        $m3Entregue = round($cronograma->volume_entregue, 2);
+        // Volume entregue = soma das viagens aprovadas. O percentual sai da mesma
+        // soma, e nao de agua_entregue: no acervo trazido do sistema anterior a
+        // coluna guarda a previsao (viagens previstas x capacidade).
+        $contratado = $cronograma->volume_contratado;
 
         $resumo = [
             'total'                => $viagens->count(),
@@ -81,9 +80,7 @@ class CronogramaRelatorioService
             'reprovadas'           => $viagens->where('status_confirmacao', 'reprovada')->count(),
             'pendentes_municipio'  => $viagens->where('status_confirmacao', 'pendente')->count(),
             'm3_aprovado'          => $m3Aprovado,
-            'm3_entregue'          => $m3Entregue,
-            'percentual_entregue'  => $cronograma->percentual_entregue,
-            'm3_diferenca'         => round($m3Entregue - $m3Aprovado, 2),
+            'percentual_entregue'  => $contratado > 0 ? round(($m3Aprovado / $contratado) * 100, 2) : 0.0,
             'm3_registrado'        => round((float) $viagens->sum('m3'), 2),
         ];
 

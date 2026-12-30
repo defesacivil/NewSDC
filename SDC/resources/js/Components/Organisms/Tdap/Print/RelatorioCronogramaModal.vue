@@ -42,14 +42,6 @@ const municipio = computed(() => (c.value.municipio ? [c.value.municipio.nome, c
 const STATUS = { aprovada: 'Aprovada', rejeitada: 'Rejeitada', pendente: 'Pendente' };
 const CONFIRMACAO = { confirmada: 'Confirmada', reprovada: 'Reprovada', pendente: 'Aguardando' };
 
-// Cronograma vindo do sistema anterior pode ter volume entregue sem a viagem
-// correspondente: o documento diz isso, em vez de deixar dois totais sem explicacao.
-const avisoDiferenca = computed(() => {
-  const { m3_diferenca: dif, m3_entregue: entregue, m3_aprovado: aprovado } = r.value.resumo;
-  if (!dif) return '';
-  return `Obs.: o volume entregue gravado no cronograma (${num(entregue)} m³) difere da soma das viagens aprovadas (${num(aprovado)} m³). As viagens detalhadas neste relatório não explicam a diferença de ${num(Math.abs(dif))} m³.`;
-});
-
 async function carregar(p = null) {
   if (!props.cronogramaId) return;
   carregando.value = true;
@@ -160,7 +152,7 @@ function dash(v) {
                 <td class="field-label" width="25%">VOLUME CONTRATADO (M3)</td>
                 <td class="field-value" width="25%">{{ num(c.volume_contratado_m3) }}</td>
                 <td class="field-label" width="25%">VOLUME ENTREGUE (M3)</td>
-                <td class="field-value" width="25%">{{ num(r.resumo.m3_entregue) }} ({{ num(r.resumo.percentual_entregue) }}%)</td>
+                <td class="field-value" width="25%">{{ num(r.resumo.m3_aprovado) }} ({{ num(r.resumo.percentual_entregue) }}%)</td>
               </tr>
               <tr>
                 <td class="field-label">VIAGENS REGISTRADAS</td>
@@ -169,10 +161,8 @@ function dash(v) {
                 <td class="field-value">{{ r.resumo.aprovadas }} / {{ r.resumo.rejeitadas }} / {{ r.resumo.pendentes_validacao }}</td>
               </tr>
               <tr>
-                <td class="field-label">VOLUME DAS VIAGENS APROVADAS (M3)</td>
-                <td class="field-value">{{ num(r.resumo.m3_aprovado) }}</td>
                 <td class="field-label">CONFIRMAÇÃO DO MUNICÍPIO</td>
-                <td class="field-value">
+                <td class="field-value" colspan="3">
                   {{ r.resumo.confirmadas }} confirmadas, {{ r.resumo.reprovadas }} reprovadas, {{ r.resumo.pendentes_municipio }} aguardando
                 </td>
               </tr>
@@ -181,9 +171,6 @@ function dash(v) {
                 <td class="field-value">{{ moeda(r.resumo.valor_m3) }}</td>
                 <td class="field-label">VALOR LIBERADO (APROVADAS)</td>
                 <td class="field-value"><strong>{{ moeda(r.resumo.valor_aprovado) }}</strong></td>
-              </tr>
-              <tr v-if="avisoDiferenca">
-                <td class="field-value" colspan="4">{{ avisoDiferenca }} O valor liberado considera só as viagens aprovadas.</td>
               </tr>
             </table>
           </PrintSection>
@@ -208,9 +195,6 @@ function dash(v) {
                 <td class="field-value">{{ r.resumo.aprovadas }}</td>
                 <td class="field-label">VOLUME VALIDADO (M3)</td>
                 <td class="field-value">{{ num(r.resumo.m3_aprovado) }}</td>
-              </tr>
-              <tr v-if="avisoDiferenca">
-                <td class="field-value" colspan="4">{{ avisoDiferenca }}</td>
               </tr>
             </table>
           </PrintSection>
