@@ -127,6 +127,7 @@
 
                 <td class="px-4 py-3 text-slate-700 dark:text-slate-300">
                   {{ fmtDateTime(v.data_registro) }}
+                  <div v-if="v.possivel_duplicada" class="text-xs text-amber-600 mt-1" title="Este caminhão tem outra viagem na mesma data e hora">possível duplicada</div>
                 </td>
 
                 <td class="px-4 py-3">
@@ -164,6 +165,7 @@
 
         <template #mobile-c2="{ item: v }">
           {{ fmtDateTime(v.data_registro) }}
+          <span v-if="v.possivel_duplicada" class="block text-xs text-amber-600 mt-1" title="Este caminhão tem outra viagem na mesma data e hora">possível duplicada</span>
         </template>
 
         <template #mobile-c3="{ item: v }">

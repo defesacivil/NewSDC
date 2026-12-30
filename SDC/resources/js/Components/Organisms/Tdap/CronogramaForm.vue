@@ -41,6 +41,7 @@
               {{ a.numero }}<template v-if="a.dt_inicio && a.dt_final"> ({{ fmtDate(a.dt_inicio) }} – {{ fmtDate(a.dt_final) }})</template>
             </option>
           </select>
+          <p v-if="avisoAta" role="status" class="mt-1 text-xs text-amber-600">{{ avisoAta }}</p>
           <InputError :message="form.errors.ata_id" class="mt-2" />
         </div>
         <div>
@@ -221,7 +222,7 @@ import Button from '@/Components/Atoms/Button/Button.vue';
 import TextInput from '@/Components/TextInput.vue';
 import DatePicker from '@/Components/Form/DatePicker.vue';
 import PontosCaptacaoSelector from '@/Components/Organisms/Tdap/PontosCaptacaoSelector.vue';
-import { formatarDia as fmtDate } from '@/Support/dataLocal';
+import { formatarDia as fmtDate, hojeISO } from '@/Support/dataLocal';
 
 const props = defineProps({
   form:           { type: Object, required: true },
@@ -245,6 +246,17 @@ function fieldCls(v, err) {
   const preenchido = v !== null && v !== undefined && v !== '' && !(typeof v === 'number' && v === 0);
   return preenchido ? '!border-2 !border-emerald-500/60' : '';
 }
+
+// Aviso, nao bloqueio: a operacao corrente usa ata vencida (ver
+// Cronograma::getAvisoAtaAttribute). Compara por dia, como o servidor.
+const avisoAta = computed(() => {
+  const ata = props.atas.find(a => Number(a.id) === Number(props.form.ata_id));
+  const fim = String(ata?.dt_final ?? '').slice(0, 10);
+  if (!fim) return '';
+  if (fim < hojeISO()) return `Esta ata venceu em ${fmtDate(fim)}. Você pode continuar, mas confira se é a ata certa.`;
+  if (String(props.form.dt_final ?? '').slice(0, 10) > fim) return `A data final do cronograma passa do fim desta ata (${fmtDate(fim)}).`;
+  return '';
+});
 
 const lotesDaAta = computed(() => props.lotes.filter(l => Number(l.ata_id) === Number(props.form.ata_id)));
 

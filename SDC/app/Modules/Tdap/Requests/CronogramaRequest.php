@@ -350,6 +350,8 @@ class StoreCronoViagemRequest extends FormRequest
             // dia, como CronoViagemService::registrar.
             'data_registro'     => ['required', 'date', 'before:tomorrow'],
             'obs'               => ['nullable', 'string', 'max:1000'],
+            // Quem ja viu o aviso de viagem repetida e quer registrar mesmo assim.
+            'confirmar_duplicada' => ['sometimes', 'boolean'],
         ];
     }
 

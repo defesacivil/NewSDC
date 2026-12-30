@@ -42,7 +42,8 @@ class CronogramaService
         return Cronograma::query()
             ->when($municipioEscopo !== null, fn ($q) => $q->doMunicipio($municipioEscopo))
             ->with([
-                'ata:id,numero',
+                // Datas da ata: sem elas o aviso de ata vencida nunca aparece.
+                'ata:id,numero,dt_inicio,dt_final',
                 'lote:id,numero,nome',
                 'municipio:id,nome,uf',
                 'prestador:id,nome,cnpj',

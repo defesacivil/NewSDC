@@ -31,6 +31,7 @@ class CronogramaIndexResource extends JsonResource
             // Ver Cronograma::getForaDaVigenciaDaAtaAttribute: sinalizacao, nao bloqueio.
             'ata_dt_final'    => $this->whenLoaded('ata', fn () => $this->ata?->dt_final?->toDateString()),
             'fora_da_vigencia_da_ata' => $this->whenLoaded('ata', fn () => $this->fora_da_vigencia_da_ata),
+            'aviso_ata' => $this->whenLoaded('ata', fn () => $this->aviso_ata),
             'lote_numero'     => $this->whenLoaded('lote', fn () => $this->lote?->numero),
             'municipio_nome'  => $this->whenLoaded('municipio', fn () => $this->municipio?->nome),
             'municipio_uf'    => $this->whenLoaded('municipio', fn () => $this->municipio?->uf),

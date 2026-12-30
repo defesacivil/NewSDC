@@ -133,6 +133,66 @@ class CronoViagem extends Model
         return $query->where('crono_caminhao_id', $cronoCaminhaoId);
     }
 
+    /**
+     * Viagens que ocupam aquele caminhao naquele instante exato.
+     *
+     * Mesmo DIA nao serve de criterio: um caminhao faz varias viagens por dia
+     * (1.115 grupos na base). Rejeitada nao conta, porque lancar de novo a
+     * viagem corrigida e o caminho normal. O caminhao vale em qualquer
+     * cronograma: ele nao esta em dois lugares ao mesmo tempo.
+     */
+    public function scopeDoCaminhaoNoInstante(Builder $query, int $caminhaoId, \DateTimeInterface $instante): Builder
+    {
+        return $query
+            ->where('data_registro', $instante)
+            ->whereRaw('tdap_crono_viagens.validado IS DISTINCT FROM 0')
+            ->vinculada()
+            ->whereHas('cronoCaminhao', fn (Builder $cc) => $cc->where('caminhao_id', $caminhaoId));
+    }
+
+    /**
+     * 00:00 e "sem hora": 792 viagens importadas so tinham o dia, e duas delas
+     * no mesmo dia nao provam nada.
+     */
+    public static function temHora(\DateTimeInterface $instante): bool
+    {
+        return $instante->format('H:i') !== '00:00';
+    }
+
+    /**
+     * Acrescenta `possivel_duplicada` a cada linha, em subconsulta unica: a
+     * mesma regra de doCaminhaoNoInstante, sem uma consulta por viagem.
+     */
+    public function scopeComSinalDeDuplicada(Builder $query): Builder
+    {
+        if ($query->getQuery()->columns === null) {
+            $query->select('tdap_crono_viagens.*');
+        }
+
+        return $query->selectRaw(<<<'SQL'
+            (tdap_crono_viagens.validado IS DISTINCT FROM 0
+             AND to_char(tdap_crono_viagens.data_registro, 'HH24:MI') <> '00:00'
+             AND EXISTS (
+                SELECT 1
+                FROM tdap_crono_caminhoes minha
+                JOIN tdap_crono_caminhoes dela ON dela.caminhao_id = minha.caminhao_id AND dela.deleted_at IS NULL
+                JOIN tdap_cronogramas crono ON crono.id = dela.cronograma_id AND crono.deleted_at IS NULL
+                JOIN tdap_crono_viagens outra ON outra.crono_caminhao_id = dela.id
+                WHERE minha.id = tdap_crono_viagens.crono_caminhao_id
+                  AND outra.data_registro = tdap_crono_viagens.data_registro
+                  AND outra.id <> tdap_crono_viagens.id
+                  AND outra.validado IS DISTINCT FROM 0
+                  AND outra.deleted_at IS NULL
+             )) AS possivel_duplicada
+            SQL);
+    }
+
+    /** So e verdadeiro em consulta feita com comSinalDeDuplicada(). */
+    public function getPossivelDuplicadaAttribute(): bool
+    {
+        return (bool) ($this->attributes['possivel_duplicada'] ?? false);
+    }
+
     /** `pendente` | `confirmada` | `reprovada` -- a decisao do municipio. */
     public function getStatusConfirmacaoAttribute(): string
     {

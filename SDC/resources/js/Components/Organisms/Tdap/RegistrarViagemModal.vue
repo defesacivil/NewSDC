@@ -29,10 +29,15 @@
           <InputError :message="form.errors.obs" class="mt-2" />
         </div>
 
+        <div v-if="form.errors.duplicada" role="alert" class="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-900/20 dark:text-amber-200">
+          <strong>Possível viagem duplicada.</strong> {{ form.errors.duplicada }}
+          Confira a data e a hora. Se for mesmo outra viagem, você pode registrar assim mesmo.
+        </div>
+
         <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
           <Button type="button" variant="secondary" @click="$emit('close')">Cancelar</Button>
           <Button variant="primary" size="md" type="submit" :disabled="form.processing">
-            {{ form.processing ? 'Registrando...' : 'Registrar' }}
+            {{ form.processing ? 'Registrando...' : (form.errors.duplicada ? 'Registrar assim mesmo' : 'Registrar') }}
           </Button>
         </div>
       </form>
@@ -73,7 +78,9 @@ const form = useForm({
 });
 
 watch(() => props.cronoCaminhaoId, (v) => { form.crono_caminhao_id = v; });
-watch(() => props.show, (v) => { if (v) { form.data_registro = nowLocal(); form.obs = ''; } });
+watch(() => props.show, (v) => { if (v) { form.data_registro = nowLocal(); form.obs = ''; form.clearErrors(); } });
+// O aviso vale para a data que foi enviada: mudou a data, confere de novo.
+watch(() => form.data_registro, () => form.clearErrors('duplicada'));
 
 function submit() {
   form.clearErrors('data_registro');
@@ -85,7 +92,9 @@ function submit() {
     return;
   }
 
-  form.post(route('tdap.viagens.store'), {
+  const confirmar = Boolean(form.errors.duplicada);
+
+  form.transform((dados) => ({ ...dados, confirmar_duplicada: confirmar })).post(route('tdap.viagens.store'), {
     preserveScroll: true,
     onSuccess: () => {
       emit('success');

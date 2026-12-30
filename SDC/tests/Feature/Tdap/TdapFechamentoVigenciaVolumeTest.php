@@ -512,4 +512,153 @@ class TdapFechamentoVigenciaVolumeTest extends TestCase
 
         $this->assertGreaterThanOrEqual(1, $total);
     }
+
+    /* ------------------- avisos: ata vencida e viagem duplicada (nunca bloqueio) */
+
+    private function vigenciaDaAta(string $fim): void
+    {
+        DB::table('tdap_atas')
+            ->where('id', DB::table('tdap_cronogramas')->where('id', $this->cronogramaId)->value('ata_id'))
+            ->update(['dt_final' => $fim]);
+    }
+
+    private function avisoNaFicha(): ?array
+    {
+        $cronograma = $this->actingAs($this->comPermissoes(['tdap.cronogramas.view']))
+            ->get(route('tdap.cronogramas.show', $this->cronogramaId))
+            ->assertOk()
+            ->viewData('page')['props']['cronograma'];
+
+        $this->assertArrayHasKey('aviso_ata', $cronograma['data'] ?? $cronograma);
+
+        return ($cronograma['data'] ?? $cronograma)['aviso_ata'];
+    }
+
+    public function test_ficha_avisa_ata_vencida_e_cronograma_alem_dela(): void
+    {
+        $this->vigenciaDaAta(now()->subDays(3)->toDateString());
+
+        $aviso = $this->avisoNaFicha();
+
+        $this->assertSame('Ata vencida', $aviso['rotulo']);
+        $this->assertStringContainsString('venceu em '.now()->subDays(3)->format('d/m/Y'), $aviso['mensagem']);
+        $this->assertStringContainsString('vai até '.now()->addMonth()->format('d/m/Y'), $aviso['mensagem']);
+    }
+
+    public function test_ficha_avisa_cronograma_que_passa_de_ata_ainda_vigente(): void
+    {
+        $this->vigenciaDaAta(now()->addDays(3)->toDateString());
+
+        $this->assertSame('Fora da vigência da ata', $this->avisoNaFicha()['rotulo']);
+    }
+
+    public function test_ata_que_vence_hoje_nao_esta_vencida(): void
+    {
+        $this->vigenciaDaAta(now()->toDateString());
+        $this->cronograma(['dt_final' => now()->toDateString()]);
+
+        $this->assertNull($this->avisoNaFicha());
+    }
+
+    public function test_sem_aviso_com_ata_em_dia_ou_cronograma_encerrado(): void
+    {
+        $this->assertNull($this->avisoNaFicha());
+
+        $this->vigenciaDaAta(now()->subDays(3)->toDateString());
+        $this->encerrar();
+
+        $this->assertNull($this->avisoNaFicha());
+    }
+
+    public function test_listagem_traz_o_aviso_da_ata(): void
+    {
+        $this->vigenciaDaAta(now()->subDays(3)->toDateString());
+
+        $linha = app(CronogramaService::class)->listar(500)->getCollection()->firstWhere('id', $this->cronogramaId);
+
+        $this->assertSame('Ata vencida', $linha->aviso_ata['rotulo']);
+    }
+
+    private function postarViagem(string $data, array $extra = [], ?int $alocacaoId = null): \Illuminate\Testing\TestResponse
+    {
+        return $this->actingAs($this->comPermissoes(['tdap.viagens.create', 'tdap.cronogramas.view']))
+            ->post(route('tdap.viagens.store'), ['crono_caminhao_id' => $alocacaoId ?? $this->alocacaoId, 'data_registro' => $data] + $extra);
+    }
+
+    private function totalDeViagens(): int
+    {
+        return CronoViagem::query()->where('crono_caminhao_id', $this->alocacaoId)->count();
+    }
+
+    public function test_viagem_repetida_avisa_e_registra_quando_confirmada(): void
+    {
+        $hora = now()->subDay()->setTime(9, 30)->format('Y-m-d\TH:i');
+        $this->postarViagem($hora)->assertSessionHasNoErrors();
+
+        $this->postarViagem($hora)->assertSessionHasErrors('duplicada');
+        $this->assertSame(1, $this->totalDeViagens());
+
+        $this->postarViagem($hora, ['confirmar_duplicada' => true])->assertSessionHasNoErrors();
+        $this->assertSame(2, $this->totalDeViagens());
+    }
+
+    public function test_outra_hora_no_mesmo_dia_nao_e_duplicada(): void
+    {
+        $this->registrar(now()->subDay()->setTime(9, 30)->toDateTimeString());
+
+        $this->postarViagem(now()->subDay()->setTime(14, 0)->format('Y-m-d\TH:i'))->assertSessionHasNoErrors();
+    }
+
+    public function test_rejeitada_excluida_e_sem_hora_nao_contam_como_duplicada(): void
+    {
+        $svc = app(CronoViagemService::class);
+        $svc->validar($this->registrar(now()->subDay()->setTime(9, 0)->toDateTimeString())->id, false);
+        $this->registrar(now()->subDay()->setTime(10, 0)->toDateTimeString())->delete();
+        $this->registrar(now()->subDay()->startOfDay()->toDateTimeString());
+
+        foreach (['09:00', '10:00', '00:00'] as $hora) {
+            $this->postarViagem(now()->subDay()->format('Y-m-d').'T'.$hora)->assertSessionHasNoErrors();
+        }
+
+        $this->assertFalse($svc->listarDoCaminhao($this->alocacaoId)->contains(fn ($v) => $v->possivel_duplicada));
+    }
+
+    public function test_mesmo_caminhao_em_outra_alocacao_tambem_e_duplicada(): void
+    {
+        $outroCronograma = DB::table('tdap_cronogramas')->insertGetId([
+            'numero' => 'CR-FV2-'.random_int(1000, 9999), 'municipio_id' => $this->municipioId, 'prestador_id' => $this->prestadorId,
+            'ata_id' => DB::table('tdap_cronogramas')->where('id', $this->cronogramaId)->value('ata_id'), 'lote_id' => $this->loteId,
+            'dt_inicio' => now()->subDays(10)->toDateString(), 'dt_final' => now()->addMonth()->toDateString(),
+            'ativo' => true, 'ativado_em' => now(), 'fase_tramite' => 'em_execucao', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $outraAlocacao = DB::table('tdap_crono_caminhoes')->insertGetId(['cronograma_id' => $outroCronograma, 'caminhao_id' => $this->caminhaoId, 'agua_prevista' => 10, 'created_at' => now(), 'updated_at' => now()]);
+        $hora = now()->subDay()->setTime(9, 30);
+        $this->registrar($hora->toDateTimeString());
+
+        $this->postarViagem($hora->format('Y-m-d\TH:i'), [], $outraAlocacao)->assertSessionHasErrors('duplicada');
+        $this->assertStringContainsString('em outro cronograma', session('errors')->first('duplicada'));
+
+        $this->registrar($hora->toDateTimeString(), $outraAlocacao);
+        DB::table('tdap_cronogramas')->where('id', $outroCronograma)->update(['deleted_at' => now()]);
+        $this->assertFalse(app(CronoViagemService::class)->listarDoCaminhao($this->alocacaoId)->first()->possivel_duplicada);
+    }
+
+    public function test_fila_e_lista_do_caminhao_sinalizam_duplicadas(): void
+    {
+        $hora = now()->subDay()->setTime(9, 30)->toDateTimeString();
+        $ids = [$this->registrar($hora)->id, $this->registrar($hora)->id];
+        $unica = $this->registrar(now()->subDay()->setTime(15, 0)->toDateTimeString())->id;
+
+        $cedec = $this->comPermissoes(['tdap.viagens.validar', 'tdap.viagens.view', 'tdap.cronogramas.view']);
+        $fila = collect($this->actingAs($cedec)
+            ->get(route('tdap.viagens.pendentes', ['cronograma_id' => $this->cronogramaId]))
+            ->assertOk()->viewData('page')['props']['viagens']['data'])->pluck('possivel_duplicada', 'id');
+        $lista = app(CronoViagemService::class)->listarDoCaminhao($this->alocacaoId)->pluck('possivel_duplicada', 'id');
+
+        foreach ([$fila, $lista] as $sinal) {
+            $this->assertTrue($sinal[$ids[0]]);
+            $this->assertTrue($sinal[$ids[1]]);
+            $this->assertFalse($sinal[$unica]);
+        }
+    }
 }

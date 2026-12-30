@@ -94,6 +94,7 @@
                     <td class="px-4 py-3 text-sm">
                       <p class="">{{ c.ata_numero }}</p>
                       <p class="text-xs text-slate-500">{{ c.lote_numero }}</p>
+                      <p v-if="c.aviso_ata" class="text-xs text-amber-600" :title="c.aviso_ata.mensagem">{{ c.aviso_ata.rotulo }}</p>
                     </td>
                     <td class="px-4 py-3 text-sm">
                       <p>{{ c.municipio_nome }}<span v-if="c.municipio_uf" class="text-slate-400">/{{ c.municipio_uf }}</span></p>
@@ -191,6 +192,7 @@
 
       <template #mobile-c1="{ item: c }">
         {{ fmtDate(c.dt_inicio) }} — {{ fmtDate(c.dt_final) }}
+        <span v-if="c.aviso_ata" class="block text-xs text-amber-600">{{ c.aviso_ata.rotulo }}</span>
       </template>
 
       <template #mobile-c3="{ item: c }">

@@ -51,6 +51,11 @@
       <strong>Bloqueio de ativação:</strong> {{ motivoBloqueio }}
     </div>
 
+    <!-- Aviso, nao bloqueio: ver Cronograma::getAvisoAtaAttribute. -->
+    <div v-if="c.aviso_ata" role="status" class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-500/30 rounded-md p-4 text-sm text-amber-800 dark:text-amber-200">
+      <strong>{{ c.aviso_ata.rotulo }}:</strong> {{ c.aviso_ata.mensagem }}
+    </div>
+
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <div class="lg:col-span-2 space-y-4">
         <div class="bg-white dark:bg-slate-900/40 rounded-xl p-6 border border-slate-200 dark:border-slate-700/40">

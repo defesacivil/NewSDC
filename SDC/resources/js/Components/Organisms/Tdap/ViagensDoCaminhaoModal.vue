@@ -14,6 +14,7 @@
               <span class="font-medium text-slate-900 dark:text-slate-100">{{ formatDateTime(v.data_registro) || '—' }}</span>
               <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium" :class="STATUS[v.status]?.classe">{{ STATUS[v.status]?.rotulo ?? v.status }}</span>
               <DecisaoMunicipioBadge :status="v.status_confirmacao" :motivo="v.obs_confirmacao" />
+              <span v-if="v.possivel_duplicada" class="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-500/15 dark:text-amber-300" title="Este caminhão tem outra viagem na mesma data e hora">Possível duplicada</span>
             </div>
             <p v-if="v.obs" class="mt-1 break-words text-xs text-slate-500 dark:text-slate-400">{{ v.obs }}</p>
           </div>

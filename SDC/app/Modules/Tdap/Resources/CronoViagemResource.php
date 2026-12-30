@@ -89,6 +89,7 @@ class CronoViagemResource extends JsonResource
             /* Sinais de risco, para a tela destacar sem recalcular nada */
             'dias_aguardando'  => $this->diasAguardando(),
             'fora_da_vigencia' => $this->foraDaVigencia(),
+            'possivel_duplicada' => $this->possivel_duplicada,
 
             /* Decisao do municipio (COMPDEC) */
             'status_confirmacao' => $this->status_confirmacao,

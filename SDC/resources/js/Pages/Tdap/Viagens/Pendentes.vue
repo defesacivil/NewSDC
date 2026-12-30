@@ -133,6 +133,7 @@
                 <td class="px-4 py-3">
                   <PrazoBadge :dias-restantes="v.dias_restantes" :proxima-vencer="v.proxima_vencer" />
                   <div v-if="v.fora_da_vigencia" class="text-xs text-amber-600 mt-1">fora da vigência</div>
+                  <div v-if="v.possivel_duplicada" class="text-xs text-amber-600 mt-1" title="Este caminhão tem outra viagem na mesma data e hora">possível duplicada</div>
                   <DecisaoMunicipioBadge :status="v.status_confirmacao" :motivo="v.obs_confirmacao" class="mt-1" />
                 </td>
 
@@ -175,6 +176,7 @@
         <template #mobile-c4="{ item: v }">
           <PrazoBadge :dias-restantes="v.dias_restantes" :proxima-vencer="v.proxima_vencer" />
           <span v-if="v.fora_da_vigencia" class="block text-xs text-amber-600 mt-1">fora da vigência</span>
+          <span v-if="v.possivel_duplicada" class="block text-xs text-amber-600 mt-1" title="Este caminhão tem outra viagem na mesma data e hora">possível duplicada</span>
           <DecisaoMunicipioBadge :status="v.status_confirmacao" :motivo="v.obs_confirmacao" class="mt-1" />
         </template>
 
@@ -199,6 +201,7 @@
       :message="decisao.aprovada
         ? `Aprovar libera ${fmtNum(decisao.viagem?.m3_da_viagem)} m³ (${fmtMoeda(decisao.viagem?.valor_da_viagem)}) no cronograma ${decisao.viagem?.cronograma_numero}.`
         : `Informe o motivo da rejeição da viagem do caminhão ${decisao.viagem?.caminhao_placa}.`"
+      :description="decisao.viagem?.possivel_duplicada ? 'Atenção: este caminhão tem outra viagem na mesma data e hora. Confira se não é a mesma viagem lançada duas vezes.' : undefined"
       :variant="decisao.aprovada ? 'success' : 'danger'"
       :confirm-text="decisao.aprovada ? 'Aprovar' : 'Rejeitar'"
       :loading="decisao.enviando"
@@ -305,7 +308,7 @@ function irParaPagina(page) {
 /** Pinta o card no mobile: o risco precisa saltar sem depender de coluna. */
 function varianteDaLinha(v) {
   if (v.cronograma_estado === 'encerrado' || v.caminhao_ativo === false) return 'danger';
-  if (v.dias_aguardando > 7 || v.fora_da_vigencia) return 'warning';
+  if (v.dias_aguardando > 7 || v.fora_da_vigencia || v.possivel_duplicada) return 'warning';
 
   return 'default';
 }

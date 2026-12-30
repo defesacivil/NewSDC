@@ -149,6 +149,7 @@ class CronoViagemController extends Controller
                     'status'              => $viagem->status,
                     'status_confirmacao'  => $viagem->status_confirmacao,
                     'obs_confirmacao'     => $viagem->obs_confirmacao,
+                    'possivel_duplicada'  => $viagem->possivel_duplicada,
                     'motivo_nao_exclusao' => $viagem->motivoParaNaoExcluir($encerrado),
                 ])
                 ->all(),
@@ -162,6 +163,14 @@ class CronoViagemController extends Controller
         $alocacao = CronoCaminhao::query()->with('cronograma:id,municipio_id')
             ->find((int) $request->validated('crono_caminhao_id'));
         EscopoDeLeitura::garantir($request->user(), $alocacao?->cronograma?->municipio_id);
+
+        // Aviso, nao bloqueio: o modal mostra e oferece "Registrar assim mesmo".
+        if ($alocacao !== null && ! $request->boolean('confirmar_duplicada')) {
+            $aviso = $this->service->avisoDeDuplicidade($alocacao, (string) $request->validated('data_registro'));
+            if ($aviso !== null) {
+                throw ValidationException::withMessages(['duplicada' => $aviso]);
+            }
+        }
 
         try {
             $viagem = $this->service->registrar(CronoViagemDTO::fromRequest($request->validated()));

@@ -276,6 +276,46 @@ class Cronograma extends Model
     }
 
     /**
+     * Aviso sobre a ata, pronto para a tela; null = nada a avisar.
+     *
+     * Dois casos, nesta ordem: a ata ja venceu, ou ainda vale mas o cronograma
+     * a ultrapassa. Tambem e so aviso, nunca bloqueio (ver acima). Cronograma
+     * encerrado nao avisa: nao ha mais o que fazer com ele. Exige `ata` com
+     * `dt_inicio` e `dt_final` carregados.
+     *
+     * @return array{rotulo: string, mensagem: string}|null
+     */
+    public function getAvisoAtaAttribute(): ?array
+    {
+        if (! $this->relationLoaded('ata') || $this->ata === null || $this->encerrado_em !== null) {
+            return null;
+        }
+
+        $fimDaAta = $this->ata->dt_final;
+        $vencida = (VigenciaAta::diasRestantes($fimDaAta) ?? 0) < 0;
+
+        if (! $vencida && ! $this->fora_da_vigencia_da_ata) {
+            return null;
+        }
+
+        $frases = $vencida
+            ? ["A ata {$this->ata->numero} venceu em {$fimDaAta->format('d/m/Y')}."]
+            : [];
+
+        if ($this->fora_da_vigencia_da_ata) {
+            $fim = $this->dt_final_efetiva;
+            $frases[] = $fimDaAta !== null && $fim !== null && $fim->copy()->startOfDay()->greaterThan($fimDaAta->copy()->startOfDay())
+                ? "A vigência do cronograma vai até {$fim->format('d/m/Y')}, depois do fim da ata".($vencida ? '.' : " {$this->ata->numero} ({$fimDaAta->format('d/m/Y')}).")
+                : "A vigência do cronograma começa antes do início da ata {$this->ata->numero} ({$this->ata->dt_inicio->format('d/m/Y')}).";
+        }
+
+        return [
+            'rotulo'   => $vencida ? 'Ata vencida' : 'Fora da vigência da ata',
+            'mensagem' => implode(' ', $frases),
+        ];
+    }
+
+    /**
      * Dias ate o fim da vigencia, assinado: negativo = ja passou, 0 = termina
      * hoje, null = cronograma sem data final.
      *

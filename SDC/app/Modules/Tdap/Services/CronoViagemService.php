@@ -36,6 +36,7 @@ class CronoViagemService
     public function listarDoCaminhao(int $cronoCaminhaoId, array $filtros = []): Collection
     {
         return CronoViagem::query()
+            ->comSinalDeDuplicada()
             ->doCaminhao($cronoCaminhaoId)
             ->with(['validador:id,name'])
             ->when($filtros['status'] ?? null, function ($q, $status) {
@@ -48,6 +49,38 @@ class CronoViagemService
             })
             ->orderByDesc('data_registro')
             ->get();
+    }
+
+    /**
+     * Aviso para quem esta prestes a repetir uma viagem; null = nada parecido.
+     *
+     * AVISO, NUNCA BLOQUEIO: fica fora de registrar() de proposito. Quem
+     * registra pela tela confirma e segue.
+     */
+    public function avisoDeDuplicidade(CronoCaminhao $alocacao, string $dataRegistro): ?string
+    {
+        $instante = Carbon::parse($dataRegistro);
+
+        if (! CronoViagem::temHora($instante)) {
+            return null;
+        }
+
+        $existente = CronoViagem::query()
+            ->doCaminhaoNoInstante((int) $alocacao->caminhao_id, $instante)
+            ->with('cronoCaminhao:id,cronograma_id')
+            ->first();
+
+        if ($existente === null) {
+            return null;
+        }
+
+        // Sem o numero do outro cronograma: pode ser de um municipio que quem
+        // registra nao enxerga.
+        $onde = (int) $existente->cronoCaminhao?->cronograma_id === (int) $alocacao->cronograma_id
+            ? 'neste cronograma'
+            : 'em outro cronograma';
+
+        return "Este caminhão já tem uma viagem registrada em {$instante->format('d/m/Y')} às {$instante->format('H:i')}, {$onde}.";
     }
 
     /**
@@ -99,6 +132,7 @@ class CronoViagemService
     public function listarPendentesValidacao(int $perPage = 25, array $filtros = [], ?User $usuario = null): LengthAwarePaginator
     {
         return $this->filaDeValidacao(EscopoDeLeitura::municipioId($usuario))
+            ->comSinalDeDuplicada()
             ->with([
                 'cronoCaminhao.cronograma.municipio:id,nome,uf',
                 'cronoCaminhao.cronograma.prestador:id,nome',
@@ -148,6 +182,7 @@ class CronoViagemService
         $municipioId = $this->municipioDoUsuario($usuario);
 
         return CronoViagem::query()
+            ->comSinalDeDuplicada()
             ->when(
                 $municipioId !== null,
                 fn ($q) => $q->doMunicipio($municipioId),
